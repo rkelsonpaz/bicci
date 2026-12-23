@@ -1,0 +1,17 @@
+{
+  "name": "Bicci — Mesada & Educação Financeira",
+  "short_name": "Bicci",
+  "description": "App familiar de mesada estilo conta bancária com bônus, penalidades, cofrinho e loja de pontos.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#064e3b",
+  "theme_color": "#064e3b",
+  "icons": [
+    {
+      "src": "/icon-bicci.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

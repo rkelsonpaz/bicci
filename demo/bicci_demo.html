@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bicci — Demo Interativa v2</title>
+  <style>
+    :root {
+      --bg-outer: radial-gradient(circle at top, #1e293b, #0f172a);
+      --phone-bg: #f8fafc;
+      --header-bg: linear-gradient(135deg, #064e3b, #022c22);
+      --header-sub: #a7f3d0;
+      --accent: #d97706;
+      --accent-soft: #fef3c7;
+      --accent-text: #fde68a;
+      --logo-bg: linear-gradient(135deg, #fbbf24, #d97706);
+      --logo-fg: #0f172a;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --text: #0f172a;
+      --muted: #64748b;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --nav-active: #064e3b;
+    }
+
+    /* Tema 2: Fintech Roxo */
+    [data-theme="fintech"] {
+      --header-bg: linear-gradient(135deg, #581c87, #2e1065);
+      --header-sub: #e9d5ff;
+      --accent: #9333ea;
+      --accent-soft: #f3e8ff;
+      --accent-text: #f3e8ff;
+      --logo-bg: linear-gradient(135deg, #c084fc, #9333ea);
+      --logo-fg: #ffffff;
+      --nav-active: #6b21a8;
+    }
+
+    /* Tema 3: Azul Royal */
+    [data-theme="royal"] {
+      --header-bg: linear-gradient(135deg, #1e3a8a, #0f172a);
+      --header-sub: #bae6fd;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --accent-text: #bae6fd;
+      --logo-bg: linear-gradient(135deg, #38bdf8, #0284c7);
+      --logo-fg: #0f172a;
+      --nav-active: #1e3a8a;
+    }
+
+    /* Tema 4: Areia Renascentista (Claro & Quente) */
+    [data-theme="areia"] {
+      --phone-bg: #faf6f0;
+      --header-bg: linear-gradient(135deg, #7c2d12, #431407);
+      --header-sub: #fed7aa;
+      --accent: #b45309;
+      --accent-soft: #ffedd5;
+      --accent-text: #fed7aa;
+      --logo-bg: linear-gradient(135deg, #fbbf24, #b45309);
+      --logo-fg: #ffffff;
+      --border: #e7dfd5;
+      --nav-active: #7c2d12;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      background: var(--bg-outer);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 12px 36px;
+      gap: 10px;
+    }
+
+    /* Controles externos da demo */
+    .demo-bar {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: rgba(255,255,255,0.08);
+      padding: 10px 12px;
+      border-radius: 16px;
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .demo-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .demo-title { color: #f8fafc; font-size: 13px; font-weight: 700; }
+    .demo-title span { color: #fbbf24; }
+
+    .mode-switch {
+      display: flex;
+      background: rgba(15,23,42,0.75);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .mode-btn.active { background: #fbbf24; color: #0f172a; }
+
+    .theme-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .theme-pill {
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(15,23,42,0.5);
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 99px;
+      cursor: pointer;
+    }
+    .theme-pill.active {
+      background: #ffffff;
+      color: #0f172a;
+      border-color: #ffffff;
+    }
+
+    /* Mockup celular */
+    .phone {
+      width: 100%;
+      max-width: 420px;
+      background: var(--phone-bg);
+      border-radius: 32px;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.55);
+      border: 6px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      height: 760px;
+      position: relative;
+    }
+
+    /* Cabeçalho */
+    .header {
+      background: var(--header-bg);
+      color: #ffffff;
+      padding: 18px 18px 20px;
+      border-bottom-left-radius: 24px;
+      border-bottom-right-radius: 24px;
+      flex-shrink: 0;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-logo {
+      width: 30px; height: 30px; border-radius: 10px;
+      background: var(--logo-bg); color: var(--logo-fg);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 15px;
+    }
+    .brand-name { font-size: 17px; font-weight: 800; }
+    .brand-sub { font-size: 10px; color: var(--header-sub); text-transform: uppercase; letter-spacing: 0.8px; }
+
+    .child-selector {
+      background: rgba(255,255,255,0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 10px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .child-selector option { color: #0f172a; }
+
+    .balance-label {
+      font-size: 11.5px;
+      color: var(--header-sub);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pill-mode {
+      background: rgba(255,255,255,0.15);
+      color: var(--accent-text);
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .balance-value { font-size: 32px; font-weight: 800; margin: 4px 0 12px; letter-spacing: -0.5px; }
+
+    .summary-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .summary-box {
+      background: rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 7px 9px;
+    }
+    .summary-box small { display: block; font-size: 10px; color: #cbd5e1; margin-bottom: 2px; }
+    .summary-box strong { font-size: 12.5px; font-weight: 700; }
+    .c-plus { color: #86efac; }
+    .c-minus { color: #fca5a5; }
+    .c-gold { color: #fde68a; }
+
+    /* Área rolável */
+    .content {
+      padding: 14px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px;
+    }
+
+    .section-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin-bottom: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Bicci (Filho) & Insight (Pais) */
+    .bicci-card {
+      background: var(--card);
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      padding: 11px 12px;
+      display: flex;
+      gap: 11px;
+      align-items: center;
+    }
+    .bicci-avatar {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: var(--accent-soft); border: 2px solid var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 21px; flex-shrink: 0;
+    }
+    .bicci-text { font-size: 12.5px; line-height: 1.4; color: #334155; }
+
+    .parent-insight {
+      background: var(--card);
+      border-left: 4px solid var(--accent);
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #334155;
+      line-height: 1.4;
+    }
+
+    /* Atalhos */
+    .shortcuts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-shortcut {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 9px 10px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .btn-shortcut:active { transform: scale(0.97); }
+    .btn-shortcut.bonus { border-left: 4px solid var(--green); }
+    .btn-shortcut.penalty { border-left: 4px solid var(--red); }
+    .btn-shortcut.combo { border-left: 4px solid var(--accent); background: var(--accent-soft); }
+    .btn-shortcut .s-label { font-size: 12.5px; font-weight: 700; color: var(--text); }
+    .btn-shortcut .s-val { font-size: 11.5px; font-weight: 700; }
+    .btn-shortcut.bonus .s-val { color: var(--green); }
+    .btn-shortcut.penalty .s-val { color: var(--red); }
+    .btn-shortcut.combo .s-val { color: var(--accent); }
+
+    /* Fila de aprovação e status de pedidos */
+    .pending-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      margin-bottom: 7px;
+      gap: 8px;
+    }
+    .pending-info strong { display: block; font-size: 12.5px; }
+    .pending-info small { font-size: 11px; color: var(--muted); }
+    .pending-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+    .btn-sm {
+      border: none; border-radius: 8px; padding: 6px 10px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn-approve { background: var(--green); color: #fff; }
+    .btn-reject { background: var(--red-soft); color: var(--red); }
+    .btn-primary {
+      background: var(--nav-active); color: #fff; border: none;
+      border-radius: 10px; padding: 8px 12px; font-size: 12px;
+      font-weight: 700; cursor: pointer;
+    }
+
+    /* Retorno de pedidos recusados/aprovados */
+    .feedback-item {
+      padding: 9px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      margin-bottom: 7px;
+      border: 1px solid var(--border);
+    }
+    .feedback-item.rejected { background: var(--red-soft); border-color: #fca5a5; }
+    .feedback-item.approved { background: var(--green-soft); border-color: #86efac; }
+    .feedback-item.waiting { background: #f1f5f9; }
+    .feedback-reason {
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: #7f1d1d;
+      background: rgba(255,255,255,0.7);
+      padding: 4px 7px;
+      border-radius: 6px;
+    }
+
+    /* Extrato */
+    .tx-list { display: flex; flex-direction: column; gap: 7px; }
+    .tx-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 10px; background: #f8fafc; border-radius: 12px; border: 1px solid var(--border);
+    }
+    .tx-left { display: flex; align-items: center; gap: 9px; }
+    .tx-icon {
+      width: 32px; height: 32px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 14px;
+    }
+    .tx-icon.bonus { background: var(--green-soft); }
+    .tx-icon.penalty { background: var(--red-soft); }
+    .tx-icon.combo { background: var(--accent-soft); }
+    .tx-title { font-size: 12.5px; font-weight: 700; }
+    .tx-sub { font-size: 10.5px; color: var(--muted); }
+    .tx-amount { font-size: 13px; font-weight: 800; }
+    .tx-amount.pos { color: var(--green); }
+    .tx-amount.neg { color: var(--red); }
+
+    /* Gestão / Configs */
+    .config-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12.5px;
+    }
+    .config-row:last-child { border-bottom: none; }
+    .config-select, .config-input {
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 5px 8px; font-size: 12px; font-weight: 600; background: #f8fafc;
+    }
+
+    .form-inline {
+      display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap;
+    }
+    .form-inline input, .form-inline select {
+      flex: 1; min-width: 90px; border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 8px; font-size: 12px;
+    }
+
+    .shortcut-manage-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 7px 9px; background: #f8fafc; border-radius: 10px;
+      border: 1px solid var(--border); margin-bottom: 6px; font-size: 12px;
+    }
+
+    /* Cofrinho */
+    .goal-bar-bg { height: 10px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin: 8px 0 6px; }
+    .goal-bar-fill { height: 100%; background: linear-gradient(90deg, #10b981, #fbbf24); border-radius: 99px; }
+    .goal-meta { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 7px 6px 10px;
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      border: none; background: transparent; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 10.5px; font-weight: 700; cursor: pointer; position: relative;
+    }
+    .nav-btn span.ico { font-size: 18px; }
+    .nav-btn.active { color: var(--nav-active); }
+    .badge-dot {
+      position: absolute; top: 0; right: 22%;
+      background: var(--red); color: #fff; font-size: 9px; font-weight: 800;
+      min-width: 15px; height: 15px; border-radius: 99px;
+      display: flex; align-items: center; justify-content: center; padding: 0 3px;
+    }
+
+    /* Modal de Recusa com Motivo */
+    .modal-backdrop {
+      position: absolute; inset: 0; background: rgba(15,23,42,0.6);
+      display: none; align-items: center; justify-content: center; padding: 18px; z-index: 20;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 18px; padding: 16px; width: 100%;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    }
+    .modal h3 { font-size: 15px; margin-bottom: 6px; }
+    .modal p { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .modal textarea {
+      width: 100%; border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px; font-size: 12.5px; resize: none; height: 66px; margin-bottom: 10px;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+    .empty-msg { font-size: 12px; color: var(--muted); text-align: center; padding: 8px; }
+
+    .toast {
+      position: fixed; bottom: 18px; background: #0f172a; color: #fff;
+      padding: 9px 15px; border-radius: 12px; font-size: 12.5px; font-weight: 600;
+      opacity: 0; transform: translateY(10px); transition: all 0.25s; pointer-events: none; z-index: 30;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body data-theme="florenca">
+
+  <!-- Barra de Controle da Demo -->
+  <div class="demo-bar">
+    <div class="demo-row">
+      <div class="demo-title">Protótipo <span>Bicci v3</span></div>
+      <div class="mode-switch">
+        <button class="mode-btn active" id="btnParent" onclick="setRole('parent')">👨‍👩‍👧‍👦 Pais</button>
+        <button class="mode-btn" id="btnChild" onclick="setRole('child')">👦 Filho</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Celular -->
+  <div class="phone">
+    <div class="header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-logo">B</div>
+          <div>
+            <div class="brand-name">Bicci</div>
+            <div class="brand-sub" id="roleSubtitle">Módulo Pais</div>
+          </div>
+        </div>
+        <select class="child-selector" id="childSelect" onchange="switchChild(this.value)">
+          <option value="0">👦 Lucas (10 anos)</option>
+          <option value="1">👧 Sofia (7 anos)</option>
+        </select>
+      </div>
+
+      <div id="balanceBlock">
+        <div class="balance-label">
+          <span>Saldo da Conta</span>
+          <span class="pill-mode" id="pillMode">Saldo Cheio • Mensal</span>
+        </div>
+        <div class="balance-value" id="balanceDisplay">R$ 0,00</div>
+
+        <div class="summary-row">
+          <div class="summary-box">
+            <small>Bonificações</small>
+            <strong class="c-plus" id="totalBonus">+ R$ 0,00</strong>
+          </div>
+          <div class="summary-box">
+            <small>Penalidades</small>
+            <strong class="c-minus" id="totalPenalty">- R$ 0,00</strong>
+          </div>
+          <div class="summary-box">
+            <small>Cofrinho</small>
+            <strong class="c-gold" id="totalSavings">R$ 0,00</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Conteúdo da Aba Ativa -->
+    <div class="content" id="mainContent"></div>
+
+    <!-- Menu Inferior -->
+    <div class="bottom-nav" id="bottomNav"></div>
+
+    <!-- Modal de Recusa ou Aprovação Parcial -->
+    <div class="modal-backdrop" id="reviewModal">
+      <div class="modal">
+        <h3 id="reviewModalTitle">Motivo da recusa</h3>
+        <p id="reviewModalDesc">Essa mensagem será enviada para a criança entender o que faltou:</p>
+        <div id="partialAmountWrap" style="display:none;margin-bottom:10px;">
+          <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Novo valor da bonificação (R$):</label>
+          <input id="partialAmountInput" type="number" step="0.5" class="config-input" style="width:100%" />
+        </div>
+        <textarea id="reviewReasonInput" placeholder="Ex.: Arrumou a cama, mas faltou guardar os livros."></textarea>
+        <div class="modal-actions">
+          <button class="btn-sm" style="background:#e2e8f0;color:#334155" onclick="closeReviewModal()">Cancelar</button>
+          <button class="btn-sm" id="reviewConfirmBtn" style="background:var(--red);color:#fff" onclick="confirmReview()">Confirmar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const state = {
+      role: 'parent',
+      tab: 'home', // home | manage/savings | alerts | account
+      activeChild: 0,
+      parentActor: 'Pai',
+      userThemes: { 'Pai': 'florenca', 'Mãe': 'areia', 'Lucas': 'royal', 'Sofia': 'fintech' },
+      reviewingId: null,
+      reviewMode: 'reject', // 'reject' | 'partial'
+      children: [
+        {
+          name: 'Lucas',
+          baseAllowance: 100,
+          mode: 'full',
+          cycle: 'Mensal',
+          interestRate: 5,
+          allowNegative: false,
+          savings: 45,
+          goalName: 'Jogo Novo',
+          goalTarget: 120,
+          requests: [
+            { id: 1, title: 'Arrumou a cama (com foto)', amount: 3, time: 'Hoje, 08:15', status: 'pending', reason: '' }
+          ],
+          alerts: [
+            { id: 901, forRole: 'parent', title: 'Solicitação pendente', body: 'Lucas pediu +R$ 3,00 por "Arrumou a cama".', time: '08:15' },
+            { id: 902, forRole: 'parent', title: 'Lembrete de fechamento', body: 'O ciclo mensal fecha em 4 dias.', time: 'Ontem' },
+            { id: 903, forRole: 'child', title: 'Combo conquistado!', body: 'Você ganhou +R$ 8,00 no Combo Rotina da Manhã.', time: '07:45' }
+          ],
+          transactions: [
+            { id: 101, type: 'bonus', title: 'Lição de casa sem reclamar', amount: 5, by: 'Mãe', time: 'Ontem, 17:30' },
+            { id: 102, type: 'penalty', title: 'Toalha molhada na cama', amount: -4, by: 'Pai', time: 'Ontem, 20:10' },
+            { id: 103, type: 'combo', title: 'Combo Rotina da Manhã', amount: 8, by: 'Pai', time: 'Hoje, 07:45' }
+          ]
+        },
+        {
+          name: 'Sofia',
+          baseAllowance: 60,
+          mode: 'accumulative',
+          cycle: 'Semanal',
+          interestRate: 5,
+          allowNegative: false,
+          savings: 30,
+          goalName: 'Patins',
+          goalTarget: 150,
+          requests: [],
+          alerts: [
+            { id: 910, forRole: 'child', title: 'Dica do Bicci', body: 'Faltam R$ 120,00 para sua meta de Patins!', time: 'Hoje' }
+          ],
+          transactions: [
+            { id: 201, type: 'bonus', title: 'Guardou os brinquedos', amount: 4, by: 'Mãe', time: 'Hoje, 10:00' }
+          ]
+        }
+      ],
+      shortcuts: [
+        { id: 1, type: 'bonus', title: 'Arrumou a cama', amount: 3 },
+        { id: 2, type: 'bonus', title: 'Lição de casa', amount: 5 },
+        { id: 3, type: 'bonus', title: 'Ajudou na cozinha', amount: 4 },
+        { id: 4, type: 'bonus', title: 'Leitura 20 min', amount: 5 },
+        { id: 5, type: 'penalty', title: 'Desobedeceu', amount: -5 },
+        { id: 6, type: 'penalty', title: 'Excesso de tela', amount: -4 },
+        { id: 7, type: 'penalty', title: 'Quarto bagunçado', amount: -3 },
+        { id: 8, type: 'penalty', title: 'Esqueceu tarefa', amount: -2 },
+        { id: 9, type: 'combo', title: 'Combo Manhã Perfeita', amount: 8 },
+        { id: 10, type: 'combo', title: '5 Dias Sem Multa', amount: 12 }
+      ]
+    };
+
+    function fmt(v) {
+      const abs = Math.abs(v).toFixed(2).replace('.', ',');
+      return (v < 0 ? '- R$ ' : 'R$ ') + abs;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function getCurrentUserKey() {
+      return state.role === 'parent' ? state.parentActor : state.children[state.activeChild].name;
+    }
+
+    function applyCurrentUserTheme() {
+      const key = getCurrentUserKey();
+      const theme = state.userThemes[key] || 'florenca';
+      document.body.setAttribute('data-theme', theme);
+    }
+
+    function setTheme(theme) {
+      state.userThemes[getCurrentUserKey()] = theme;
+      applyCurrentUserTheme();
+      showToast(`Tema atualizado para ${getCurrentUserKey()}!`);
+      render();
+    }
+
+    function setRole(role) {
+      state.role = role;
+      state.tab = 'home';
+      document.getElementById('btnParent').classList.toggle('active', role === 'parent');
+      document.getElementById('btnChild').classList.toggle('active', role === 'child');
+      document.getElementById('roleSubtitle').textContent = role === 'parent' ? `Módulo Pais (${state.parentActor})` : 'Módulo Filho';
+      render();
+    }
+
+    function setTab(tab) {
+      state.tab = tab;
+      render();
+    }
+
+    function switchChild(idx) {
+      state.activeChild = Number(idx);
+      render();
+    }
+
+    function addTx(type, title, amount) {
+      const child = state.children[state.activeChild];
+      child.transactions.unshift({
+        id: Date.now(), type, title, amount, by: state.parentActor, time: 'Agora'
+      });
+      child.alerts.unshift({
+        id: Date.now() + 1,
+        forRole: 'child',
+        title: amount > 0 ? 'Nova bonificação!' : 'Nova penalidade',
+        body: `${state.parentActor} lançou "${title}" (${amount > 0 ? '+' : ''}${fmt(amount)}).`,
+        time: 'Agora'
+      });
+      showToast(`${title} (${amount > 0 ? '+' : ''}${fmt(amount)})`);
+      render();
+    }
+
+    function requestBonus(title, amount) {
+      const child = state.children[state.activeChild];
+      child.requests.unshift({
+        id: Date.now(), title, amount, time: 'Agora', status: 'pending', reason: ''
+      });
+      child.alerts.unshift({
+        id: Date.now() + 2,
+        forRole: 'parent',
+        title: `Novo pedido de ${child.name}`,
+        body: `Solicitou +${fmt(amount)} por "${title}".`,
+        time: 'Agora'
+      });
+      showToast('Pedido enviado para os pais!');
+      render();
+    }
+
+    function approveRequest(id) {
+      const child = state.children[state.activeChild];
+      const req = child.requests.find(r => r.id === id);
+      if (!req) return;
+      req.status = 'approved';
+      child.transactions.unshift({
+        id: Date.now(), type: 'bonus', title: req.title, amount: req.amount,
+        by: `${state.parentActor} (Aprovado)`, time: 'Agora'
+      });
+      child.alerts.unshift({
+        id: Date.now() + 3, forRole: 'child',
+        title: 'Pedido aprovado!',
+        body: `${state.parentActor} aprovou "${req.title}" (+${fmt(req.amount)}).`,
+        time: 'Agora'
+      });
+      showToast(`Aprovado: +${fmt(req.amount)}`);
+      render();
+    }
+
+    function openReviewModal(id, mode) {
+      const child = state.children[state.activeChild];
+      const req = child.requests.find(r => r.id === id);
+      if (!req) return;
+      state.reviewingId = id;
+      state.reviewMode = mode;
+      document.getElementById('reviewReasonInput').value = '';
+      if (mode === 'partial') {
+        document.getElementById('reviewModalTitle').textContent = 'Aprovar com valor ajustado';
+        document.getElementById('reviewModalDesc').textContent = `Pedido original: "${req.title}" (+${fmt(req.amount)}).`;
+        document.getElementById('partialAmountWrap').style.display = 'block';
+        document.getElementById('partialAmountInput').value = (req.amount / 2).toFixed(2);
+        const btn = document.getElementById('reviewConfirmBtn');
+        btn.textContent = 'Aprovar parcial';
+        btn.style.background = 'var(--accent)';
+      } else {
+        document.getElementById('reviewModalTitle').textContent = 'Motivo da recusa';
+        document.getElementById('reviewModalDesc').textContent = 'Essa mensagem será enviada para a criança entender o que faltou:';
+        document.getElementById('partialAmountWrap').style.display = 'none';
+        const btn = document.getElementById('reviewConfirmBtn');
+        btn.textContent = 'Enviar recusa';
+        btn.style.background = 'var(--red)';
+      }
+      document.getElementById('reviewModal').classList.add('open');
+    }
+
+    function closeReviewModal() {
+      state.reviewingId = null;
+      document.getElementById('reviewModal').classList.remove('open');
+    }
+
+    function confirmReview() {
+      const child = state.children[state.activeChild];
+      const req = child.requests.find(r => r.id === state.reviewingId);
+      const reason = document.getElementById('reviewReasonInput').value.trim();
+      if (req) {
+        if (state.reviewMode === 'partial') {
+          const newVal = Number(document.getElementById('partialAmountInput').value) || 0;
+          req.status = 'partial';
+          req.approvedAmount = newVal;
+          req.reason = reason || 'Aprovado parcialmente.';
+          child.transactions.unshift({
+            id: Date.now(), type: 'bonus', title: `${req.title} (parcial)`, amount: newVal,
+            by: `${state.parentActor} (Parcial)`, time: 'Agora'
+          });
+          child.alerts.unshift({
+            id: Date.now(), forRole: 'child',
+            title: 'Pedido aprovado parcialmente',
+            body: `${state.parentActor} ajustou "${req.title}" para +${fmt(newVal)}. Obs: ${req.reason}`,
+            time: 'Agora'
+          });
+          showToast(`Aprovado parcial: +${fmt(newVal)}`);
+        } else {
+          req.status = 'rejected';
+          req.reason = reason || 'Tarefa ainda incompleta.';
+          child.alerts.unshift({
+            id: Date.now(), forRole: 'child',
+            title: 'Pedido não aprovado',
+            body: `"${req.title}" foi recusado por ${state.parentActor}. Motivo: ${req.reason}`,
+            time: 'Agora'
+          });
+          showToast('Recusa enviada com motivo.');
+        }
+      }
+      closeReviewModal();
+      render();
+    }
+
+    function updateConfig(field, value) {
+      const child = state.children[state.activeChild];
+      if (field === 'baseAllowance') child.baseAllowance = Number(value) || 0;
+      if (field === 'interestRate') child.interestRate = Number(value) || 0;
+      if (field === 'mode') child.mode = value;
+      if (field === 'cycle') child.cycle = value;
+      if (field === 'allowNegative') child.allowNegative = (value === 'true');
+      showToast('Regra atualizada!');
+      render();
+    }
+
+    function addShortcut() {
+      const type = document.getElementById('newScType').value;
+      const title = document.getElementById('newScTitle').value.trim();
+      let amount = Number(document.getElementById('newScAmount').value);
+      if (!title || !amount) return showToast('Preencha nome e valor.');
+      if (type === 'penalty' && amount > 0) amount = -amount;
+      if (type !== 'penalty' && amount < 0) amount = Math.abs(amount);
+      state.shortcuts.push({ id: Date.now(), type, title, amount });
+      showToast('Atalho adicionado!');
+      render();
+    }
+
+    function deleteShortcut(id) {
+      state.shortcuts = state.shortcuts.filter(s => s.id !== id);
+      showToast('Atalho removido.');
+      render();
+    }
+
+    function getBicciMessage(child) {
+      const lastRejected = child.requests.find(r => r.status === 'rejected');
+      if (lastRejected) {
+        return `<strong>Bicci:</strong> Oi ${child.name}! Seu pedido "${lastRejected.title}" não foi aprovado desta vez (${lastRejected.reason}). Capricha e tenta de novo!`;
+      }
+      const pendingCount = child.requests.filter(r => r.status === 'pending').length;
+      if (pendingCount > 0) {
+        return `<strong>Bicci:</strong> Você tem ${pendingCount} pedido(s) esperando aprovação. Enquanto isso, que tal ver como está o seu Cofrinho?`;
+      }
+      return `<strong>Bicci:</strong> Olá ${child.name}! Cada conquista aumenta seu saldo. Guardar no Cofrinho faz seu dinheiro crescer ${child.interestRate}% no fechamento!`;
+    }
+
+    function render() {
+      applyCurrentUserTheme();
+      const child = state.children[state.activeChild];
+      document.getElementById('balanceBlock').style.display = state.tab === 'home' ? 'block' : 'none';
+      const totalBonus = child.transactions.filter(t => t.amount > 0).reduce((s, t) => s + t.amount, 0);
+      const totalPenalty = child.transactions.filter(t => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
+      const base = child.mode === 'full' ? child.baseAllowance : 0;
+      let balance = base + totalBonus - totalPenalty;
+      if (!child.allowNegative && balance < 0) balance = 0;
+
+      document.getElementById('balanceDisplay').textContent = fmt(balance);
+      document.getElementById('totalBonus').textContent = '+ ' + fmt(totalBonus);
+      document.getElementById('totalPenalty').textContent = '- ' + fmt(totalPenalty);
+      document.getElementById('totalSavings').textContent = fmt(child.savings);
+      document.getElementById('pillMode').textContent =
+        `${child.mode === 'full' ? 'Saldo Cheio' : 'Acumulativo'} • ${child.cycle}`;
+
+      const content = document.getElementById('mainContent');
+      const bonuses = state.shortcuts.filter(s => s.type === 'bonus');
+      const penalties = state.shortcuts.filter(s => s.type === 'penalty');
+      const combos = state.shortcuts.filter(s => s.type === 'combo');
+      const pendingReqs = child.requests.filter(r => r.status === 'pending');
+
+      // Renderização das abas
+      if (state.role === 'parent') {
+        if (state.tab === 'home') {
+          content.innerHTML = `
+            <div class="parent-insight">
+              <strong>Resumo (${child.name}):</strong> ${pendingReqs.length ? `${pendingReqs.length} pedido(s) aguardando sua aprovação.` : 'Nenhum pedido pendente.'} Ciclo ${child.cycle.toLowerCase()} ativo.
+            </div>
+
+            ${pendingReqs.length ? `
+              <div class="card">
+                <div class="section-title"><span>Fila de Aprovação (${pendingReqs.length})</span></div>
+                ${pendingReqs.map(p => `
+                  <div class="pending-item">
+                    <div class="pending-info">
+                      <strong>${p.title}</strong>
+                      <small>+${fmt(p.amount)} • ${p.time}</small>
+                    </div>
+                    <div class="pending-actions">
+                      <button class="btn-sm btn-approve" title="Aprovar total" onclick="approveRequest(${p.id})">✓</button>
+                      <button class="btn-sm" style="background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent)" title="Aprovar parcial / ajustar valor" onclick="openReviewModal(${p.id}, 'partial')">½</button>
+                      <button class="btn-sm btn-reject" title="Recusar com motivo" onclick="openReviewModal(${p.id}, 'reject')">✕</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            <div class="card">
+              <div class="section-title"><span>Bonificações</span></div>
+              <div class="shortcuts-grid">
+                ${bonuses.map(s => `
+                  <button class="btn-shortcut bonus" onclick="addTx('bonus', '${s.title}', ${s.amount})">
+                    <span class="s-label">${s.title}</span>
+                    <span class="s-val">+ ${fmt(s.amount)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-title"><span>Penalidades</span></div>
+              <div class="shortcuts-grid">
+                ${penalties.map(s => `
+                  <button class="btn-shortcut penalty" onclick="addTx('penalty', '${s.title}', ${s.amount})">
+                    <span class="s-label">${s.title}</span>
+                    <span class="s-val">${fmt(s.amount)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-title"><span>Combos</span></div>
+              <div class="shortcuts-grid">
+                ${combos.map(s => `
+                  <button class="btn-shortcut combo" onclick="addTx('combo', '${s.title}', ${s.amount})">
+                    <span class="s-label">⚡ ${s.title}</span>
+                    <span class="s-val">+ ${fmt(s.amount)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            ${renderStatementCard(child)}
+          `;
+        } else if (state.tab === 'manage') {
+          content.innerHTML = `
+            <div class="card">
+              <div class="section-title"><span>Regras da Conta — ${child.name}</span></div>
+              <div class="config-row">
+                <span>Modo do Saldo</span>
+                <select class="config-select" onchange="updateConfig('mode', this.value)">
+                  <option value="full" ${child.mode === 'full' ? 'selected' : ''}>Saldo Cheio (Desconto)</option>
+                  <option value="accumulative" ${child.mode === 'accumulative' ? 'selected' : ''}>Acumulativo (Do Zero)</option>
+                </select>
+              </div>
+              <div class="config-row">
+                <span>Mesada Base (R$)</span>
+                <input class="config-input" type="number" style="width:82px" value="${child.baseAllowance}" onchange="updateConfig('baseAllowance', this.value)" />
+              </div>
+              <div class="config-row">
+                <span>Ciclo</span>
+                <select class="config-select" onchange="updateConfig('cycle', this.value)">
+                  <option value="Semanal" ${child.cycle === 'Semanal' ? 'selected' : ''}>Semanal</option>
+                  <option value="Mensal" ${child.cycle === 'Mensal' ? 'selected' : ''}>Mensal</option>
+                </select>
+              </div>
+              <div class="config-row">
+                <span>Permitir saldo negativo</span>
+                <select class="config-select" onchange="updateConfig('allowNegative', this.value)">
+                  <option value="false" ${!child.allowNegative ? 'selected' : ''}>Não (trava em R$ 0)</option>
+                  <option value="true" ${child.allowNegative ? 'selected' : ''}>Sim (gera dívida)</option>
+                </select>
+              </div>
+              <div class="config-row">
+                <span>Rendimento Cofrinho (%)</span>
+                <input class="config-input" type="number" style="width:65px" value="${child.interestRate}" onchange="updateConfig('interestRate', this.value)" />
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-title"><span>Configurar Botões & Combos</span></div>
+              ${state.shortcuts.map(s => `
+                <div class="shortcut-manage-item">
+                  <span><strong>${s.title}</strong> (${s.type === 'bonus' ? '+' : ''}${fmt(s.amount)})</span>
+                  <button class="btn-sm btn-reject" onclick="deleteShortcut(${s.id})">Excluir</button>
+                </div>
+              `).join('')}
+              <div class="form-inline">
+                <select id="newScType">
+                  <option value="bonus">Bonificação</option>
+                  <option value="penalty">Penalidade</option>
+                  <option value="combo">Combo</option>
+                </select>
+                <input id="newScTitle" placeholder="Nome do botão" />
+                <input id="newScAmount" type="number" placeholder="R$" style="max-width:70px" />
+                <button class="btn-primary" onclick="addShortcut()">+ Criar</button>
+              </div>
+            </div>
+          `;
+        } else if (state.tab === 'alerts') {
+          content.innerHTML = renderAlertsTab(child, 'parent');
+        } else {
+          content.innerHTML = renderAccountTab('parent');
+        }
+      } else {
+        // MÓDULO FILHO
+        if (state.tab === 'home') {
+          content.innerHTML = `
+            <div class="bicci-card">
+              <div class="bicci-avatar">🪙</div>
+              <div class="bicci-text">${getBicciMessage(child)}</div>
+            </div>
+
+            <div class="card">
+              <div class="section-title"><span>Solicitar Bonificação</span><span>Vai p/ aprovação</span></div>
+              <div class="shortcuts-grid">
+                ${bonuses.map(s => `
+                  <button class="btn-shortcut bonus" onclick="requestBonus('${s.title}', ${s.amount})">
+                    <span class="s-label">🙋 ${s.title}</span>
+                    <span class="s-val">Pedir +${fmt(s.amount)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            ${child.requests.length ? `
+              <div class="card">
+                <div class="section-title"><span>Meus Pedidos</span></div>
+                ${child.requests.slice(0, 4).map(r => `
+                  <div class="feedback-item ${r.status === 'pending' ? 'waiting' : r.status === 'partial' ? 'approved' : r.status}">
+                    <strong>${r.title} (${r.status === 'partial' ? `+${fmt(r.approvedAmount)} de +${fmt(r.amount)}` : `+${fmt(r.amount)}`})</strong> —
+                    <span>${r.status === 'pending' ? '⏳ Aguardando' : r.status === 'approved' ? '✅ Aprovado' : r.status === 'partial' ? '⚡ Parcial' : '❌ Não aprovado'}</span>
+                    ${(r.status === 'rejected' || r.status === 'partial') && r.reason ? `<div class="feedback-reason" style="${r.status==='partial'?'color:#065f46':''}">💬 ${r.reason}</div>` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            ${renderStatementCard(child)}
+          `;
+        } else if (state.tab === 'savings') {
+          const pct = Math.min(100, Math.round((child.savings / child.goalTarget) * 100));
+          content.innerHTML = `
+            <div class="bicci-card">
+              <div class="bicci-avatar">🪙</div>
+              <div class="bicci-text"><strong>Bicci:</strong> Guardar no Cofrinho rende <strong>+${child.interestRate}%</strong> no fim do ciclo!</div>
+            </div>
+            <div class="card">
+              <div class="section-title"><span>Meta: ${child.goalName}</span><span>${pct}%</span></div>
+              <div class="goal-bar-bg"><div class="goal-bar-fill" style="width:${pct}%"></div></div>
+              <div class="goal-meta">
+                <span>Guardado: <strong>${fmt(child.savings)}</strong></span>
+                <span>Meta: <strong>${fmt(child.goalTarget)}</strong></span>
+              </div>
+            </div>
+          `;
+        } else if (state.tab === 'alerts') {
+          content.innerHTML = renderAlertsTab(child, 'child');
+        } else {
+          content.innerHTML = renderAccountTab('child');
+        }
+      }
+
+      // Render Bottom Nav
+      const unread = child.alerts.filter(a => a.forRole === state.role).length;
+      const nav = document.getElementById('bottomNav');
+      if (state.role === 'parent') {
+        nav.innerHTML = `
+          <button class="nav-btn ${state.tab==='home'?'active':''}" onclick="setTab('home')"><span class="ico">🏠</span>Início</button>
+          <button class="nav-btn ${state.tab==='manage'?'active':''}" onclick="setTab('manage')"><span class="ico">⚙️</span>Gestão</button>
+          <button class="nav-btn ${state.tab==='alerts'?'active':''}" onclick="setTab('alerts')"><span class="ico">🔔</span>Alertas${unread?`<span class="badge-dot">${unread}</span>`:''}</button>
+          <button class="nav-btn ${state.tab==='account'?'active':''}" onclick="setTab('account')"><span class="ico">👤</span>Conta</button>
+        `;
+      } else {
+        nav.innerHTML = `
+          <button class="nav-btn ${state.tab==='home'?'active':''}" onclick="setTab('home')"><span class="ico">🏠</span>Início</button>
+          <button class="nav-btn ${state.tab==='savings'?'active':''}" onclick="setTab('savings')"><span class="ico">🐷</span>Cofrinho</button>
+          <button class="nav-btn ${state.tab==='alerts'?'active':''}" onclick="setTab('alerts')"><span class="ico">🔔</span>Alertas${unread?`<span class="badge-dot">${unread}</span>`:''}</button>
+          <button class="nav-btn ${state.tab==='account'?'active':''}" onclick="setTab('account')"><span class="ico">👤</span>Conta</button>
+        `;
+      }
+    }
+
+    function renderStatementCard(child) {
+      return `
+        <div class="card">
+          <div class="section-title">
+            <span>Extrato</span>
+            <span>${child.transactions.length} itens</span>
+          </div>
+          <div class="tx-list">
+            ${child.transactions.map(t => `
+              <div class="tx-item">
+                <div class="tx-left">
+                  <div class="tx-icon ${t.type}">${t.type === 'combo' ? '⚡' : t.amount > 0 ? '⬆️' : '⬇️'}</div>
+                  <div>
+                    <div class="tx-title">${t.title}</div>
+                    <div class="tx-sub">${t.by} • ${t.time}</div>
+                  </div>
+                </div>
+                <div class="tx-amount ${t.amount > 0 ? 'pos' : 'neg'}">${t.amount > 0 ? '+' : ''}${fmt(t.amount)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAlertsTab(child, role) {
+      const list = child.alerts.filter(a => a.forRole === role);
+      return `
+        <div class="card">
+          <div class="section-title"><span>Alertas & Lembretes</span><span>${list.length}</span></div>
+          ${list.length ? list.map(a => `
+            <div class="feedback-item waiting">
+              <strong>${a.title}</strong> <small style="color:var(--muted)">• ${a.time}</small>
+              <div style="margin-top:3px;color:#334155">${a.body}</div>
+            </div>
+          `).join('') : '<div class="empty-msg">Nenhum alerta no momento.</div>'}
+        </div>
+      `;
+    }
+
+    function renderAccountTab(role) {
+      const activeTheme = state.userThemes[getCurrentUserKey()] || 'florenca';
+      return `
+        <div class="card">
+          <div class="section-title"><span>Configurações da Conta</span></div>
+          ${role === 'parent' ? `
+            <div class="config-row">
+              <span>Responsável ativo</span>
+              <select class="config-select" onchange="state.parentActor=this.value; setRole('parent')">
+                <option value="Pai" ${state.parentActor==='Pai'?'selected':''}>Pai (Kelson)</option>
+                <option value="Mãe" ${state.parentActor==='Mãe'?'selected':''}>Mãe</option>
+              </select>
+            </div>
+            <div class="config-row"><span>Perfis cadastrados</span><strong>2 filhos</strong></div>
+            <div class="config-row"><span>Notificações Push</span><strong>Ativadas</strong></div>
+          ` : `
+            <div class="config-row"><span>Avatar guia</span><strong>Bicci 🪙</strong></div>
+            <div class="config-row"><span>Lembretes diários</span><strong>19:00</strong></div>
+          `}
+          <div class="config-row">
+            <span>Tema (${getCurrentUserKey()})</span>
+            <select class="config-select" onchange="setTheme(this.value)">
+              <option value="florenca" ${activeTheme==='florenca'?'selected':''}>Florença (Esmeralda)</option>
+              <option value="fintech" ${activeTheme==='fintech'?'selected':''}>Fintech Roxo</option>
+              <option value="royal" ${activeTheme==='royal'?'selected':''}>Azul Royal</option>
+              <option value="areia" ${activeTheme==='areia'?'selected':''}>Areia Renascentista</option>
+            </select>
+          </div>
+          <div class="config-row"><span>Versão do App</span><strong>Bicci v0.3 (Demo)</strong></div>
+        </div>
+      `;
+    }
+
+    render();
+  </script>
+</body>
+</html>
