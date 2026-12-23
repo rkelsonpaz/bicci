@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
+  BellRing,
   Camera,
   Copy,
   Home,
@@ -17,9 +18,16 @@ import {
 import { useBicciStore } from './store/useBicciStore';
 import { useAuthSession } from './hooks/useAuthSession';
 import { isSupabaseConfigured } from './lib/supabase';
+import { uploadEvidencePhoto } from './lib/storage';
+import {
+  getNotificationPermission,
+  registerServiceWorker,
+  requestNotificationPermission,
+  showLocalNotification,
+} from './lib/notifications';
 import { AuthScreen } from './components/AuthScreen';
 import { calculateAccountSummary, formatBRL, formatDateTimeBR } from './engine/financeEngine';
-import type { BalanceMode, BonusRequest, CycleType, ShortcutType, ThemeId, UserRole } from './types/bicci';
+import type { BalanceMode, BonusRequest, CycleType, ShortcutItem, ShortcutType, ThemeId, UserRole } from './types/bicci';
 import { BicciAvatar } from './components/BicciAvatar';
 import { ReviewModal } from './components/ReviewModal';
 import { StatementList } from './components/StatementList';
@@ -62,6 +70,22 @@ export default function App() {
   // Transferência Cofrinho (Filho)
   const [saveAmount, setSaveAmount] = useState('10');
 
+  // Evidência fotográfica no pedido do filho
+  const [pendingShortcut, setPendingShortcut] = useState<ShortcutItem | null>(null);
+  const [evidenceNote, setEvidenceNote] = useState('');
+  const [evidencePhotoUrl, setEvidencePhotoUrl] = useState<string | undefined>(undefined);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
+  // Notificações PWA
+  const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(() =>
+    getNotificationPermission()
+  );
+  const lastNotifIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    registerServiceWorker();
+  }, []);
+
   const notify = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 2400);
@@ -79,6 +103,20 @@ export default function App() {
   const myAlerts = state.notifications.filter(
     (n) => n.targetRole === role && (!n.childId || n.childId === activeChild.id)
   );
+
+  // Dispara notificação nativa quando chegar um novo alerta via Realtime
+  useEffect(() => {
+    const latest = myAlerts[0];
+    if (!latest) return;
+    if (lastNotifIdRef.current === null) {
+      lastNotifIdRef.current = latest.id;
+      return;
+    }
+    if (latest.id !== lastNotifIdRef.current) {
+      lastNotifIdRef.current = latest.id;
+      showLocalNotification(latest.title, latest.body);
+    }
+  }, [myAlerts]);
 
   const handlePhotoUpload = (file: File | undefined) => {
     if (!file) return;
@@ -624,8 +662,9 @@ export default function App() {
                     <button
                       key={s.id}
                       onClick={() => {
-                        store.requestBonus(s);
-                        notify('Solicitação enviada para os pais!');
+                        setPendingShortcut(s);
+                        setEvidenceNote('');
+                        setEvidencePhotoUrl(undefined);
                       }}
                       className="text-left p-2.5 rounded-xl border border-slate-200 border-l-4 border-l-emerald-600 bg-white active:scale-95 transition"
                     >
@@ -774,9 +813,27 @@ export default function App() {
 
           {/* ================= ALERTAS (AMBOS) ================= */}
           {tab === 'alerts' && (
-            <div className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                Alertas & Lembretes ({myAlerts.length})
+            <div className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                  Alertas & Lembretes ({myAlerts.length})
+                </div>
+                {notifPermission !== 'unsupported' && notifPermission !== 'granted' && (
+                  <button
+                    onClick={async () => {
+                      const res = await requestNotificationPermission();
+                      setNotifPermission(res);
+                      notify(
+                        res === 'granted'
+                          ? 'Notificações ativadas neste celular!'
+                          : 'Permissão de notificação não concedida.'
+                      );
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-[10.5px] font-bold"
+                  >
+                    <BellRing className="w-3.5 h-3.5" /> Ativar Push
+                  </button>
+                )}
               </div>
               {myAlerts.length === 0 ? (
                 <p className="text-xs text-slate-400 text-center py-4">Nenhum alerta no momento.</p>
@@ -986,6 +1043,83 @@ export default function App() {
           </button>
         </nav>
       </div>
+
+      {/* Modal de Solicitação com Foto de Evidência (Filho) */}
+      {pendingShortcut && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-sm p-4 shadow-2xl space-y-3">
+            <h3 className="text-base font-bold text-slate-900">Solicitar Bonificação</h3>
+            <p className="text-xs text-slate-600">
+              <strong>{pendingShortcut.title}</strong> (+{formatBRL(pendingShortcut.amount)} • +
+              {pendingShortcut.pointsValue} pts)
+            </p>
+
+            {evidencePhotoUrl ? (
+              <div className="relative rounded-xl overflow-hidden border border-slate-200">
+                <img src={evidencePhotoUrl} alt="Evidência" className="w-full max-h-44 object-cover" />
+                <button
+                  onClick={() => setEvidencePhotoUrl(undefined)}
+                  className="absolute top-2 right-2 px-2 py-1 rounded-lg bg-slate-900/75 text-white text-[10px] font-bold"
+                >
+                  Remover
+                </button>
+              </div>
+            ) : (
+              <label className="flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-xs font-bold text-slate-600 cursor-pointer">
+                <Camera className="w-4 h-4" />
+                {uploadingPhoto ? 'Enviando foto...' : 'Anexar foto de prova (opcional)'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  disabled={uploadingPhoto}
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    setUploadingPhoto(true);
+                    try {
+                      const url = await uploadEvidencePhoto(file, auth.profile?.familyId);
+                      setEvidencePhotoUrl(url);
+                    } catch {
+                      notify('Não foi possível processar a foto.');
+                    } finally {
+                      setUploadingPhoto(false);
+                    }
+                  }}
+                />
+              </label>
+            )}
+
+            <textarea
+              placeholder="Recado para os pais (opcional)..."
+              value={evidenceNote}
+              onChange={(e) => setEvidenceNote(e.target.value)}
+              className="w-full border border-slate-300 rounded-xl p-2.5 text-xs h-16 resize-none"
+            />
+
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setPendingShortcut(null)}
+                className="px-3 py-2 text-xs font-bold rounded-xl bg-slate-100 text-slate-700"
+              >
+                Cancelar
+              </button>
+              <button
+                disabled={uploadingPhoto}
+                onClick={() => {
+                  store.requestBonus(pendingShortcut, evidenceNote.trim() || undefined, evidencePhotoUrl);
+                  setPendingShortcut(null);
+                  notify('Solicitação enviada para os pais!');
+                }}
+                className="px-3 py-2 text-xs font-bold rounded-xl bg-emerald-600 text-white disabled:opacity-60"
+              >
+                Enviar pedido
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal de Revisão dos Pais */}
       {reviewState && (

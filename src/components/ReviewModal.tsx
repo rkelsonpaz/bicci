@@ -36,6 +36,16 @@ export function ReviewModal({
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl w-full max-w-sm p-4 shadow-2xl space-y-3">
+        {request.evidencePhotoUrl && (
+          <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
+            <img
+              src={request.evidencePhotoUrl}
+              alt={`Evidência: ${request.title}`}
+              className="w-full max-h-48 object-cover"
+            />
+          </div>
+        )}
+
         {mode === 'approve' && (
           <>
             <h3 className="text-base font-bold text-slate-900">Aprovar Bonificação</h3>
