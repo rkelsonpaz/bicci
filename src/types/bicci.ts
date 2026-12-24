@@ -1,5 +1,15 @@
 export type UserRole = 'parent' | 'child';
-export type ThemeId = 'florenca' | 'fintech' | 'royal' | 'areia';
+export type ThemeId =
+  | 'florenca'
+  | 'fintech'
+  | 'royal'
+  | 'areia'
+  | 'noite'
+  | 'obsidian'
+  | 'rosa'
+  | 'coral'
+  | 'menta'
+  | 'grafite';
 export type BalanceMode = 'full' | 'accumulative';
 export type CycleType = 'weekly' | 'biweekly' | 'monthly';
 export type ShortcutType = 'bonus' | 'penalty' | 'combo' | 'privilege';

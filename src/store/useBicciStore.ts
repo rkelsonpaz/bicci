@@ -438,8 +438,70 @@ export function useBicciStore(familyId?: string) {
     }));
   };
 
+  const updateShortcut = (
+    id: string,
+    patch: { type: ShortcutType; title: string; amount: number; pointsValue: number }
+  ) => {
+    const cleanAmount =
+      patch.type === 'penalty'
+        ? -Math.abs(patch.amount)
+        : patch.type === 'privilege'
+        ? 0
+        : Math.abs(patch.amount);
+    setState((prev) => ({
+      ...prev,
+      shortcuts: prev.shortcuts.map((s) =>
+        s.id === id
+          ? {
+              ...s,
+              type: patch.type,
+              title: patch.title,
+              amount: round2(cleanAmount),
+              pointsValue: Math.max(0, Math.round(patch.pointsValue)),
+            }
+          : s
+      ),
+    }));
+  };
+
+  const cloneShortcut = (id: string) => {
+    setState((prev) => {
+      const orig = prev.shortcuts.find((s) => s.id === id);
+      if (!orig) return prev;
+      return {
+        ...prev,
+        shortcuts: [
+          ...prev.shortcuts,
+          {
+            ...orig,
+            id: `s_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+            title: `${orig.title} (cópia)`,
+          },
+        ],
+      };
+    });
+  };
+
   const deleteShortcut = (id: string) => {
     setState((prev) => ({ ...prev, shortcuts: prev.shortcuts.filter((s) => s.id !== id) }));
+  };
+
+  const markNotificationRead = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)),
+    }));
+  };
+
+  const markAllNotificationsRead = (targetRole: 'parent' | 'child', childId?: string) => {
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) =>
+        n.targetRole === targetRole && (!n.childId || !childId || n.childId === childId)
+          ? { ...n, read: true }
+          : n
+      ),
+    }));
   };
 
   const completeChallenge = (childId: string, challengeId: string) => {
@@ -498,7 +560,11 @@ export function useBicciStore(familyId?: string) {
     updateChildConfig,
     updateParentProfile,
     addShortcut,
+    updateShortcut,
+    cloneShortcut,
     deleteShortcut,
+    markNotificationRead,
+    markAllNotificationsRead,
     completeChallenge,
     addChallenge,
     resetDemo,

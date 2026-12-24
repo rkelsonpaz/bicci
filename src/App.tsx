@@ -3,10 +3,12 @@ import {
   Bell,
   BellRing,
   Camera,
+  CheckCheck,
   Copy,
   Home,
   Lock,
   LogOut,
+  Pencil,
   PiggyBank,
   Plus,
   Settings,
@@ -55,7 +57,8 @@ export default function App() {
   const [avulsoTitle, setAvulsoTitle] = useState('');
   const [avulsoAmount, setAvulsoAmount] = useState('');
 
-  // Novo atalho (Gestão)
+  // Novo / Editar atalho (Gestão)
+  const [editingScId, setEditingScId] = useState<string | null>(null);
   const [newScType, setNewScType] = useState<ShortcutType>('bonus');
   const [newScTitle, setNewScTitle] = useState('');
   const [newScAmount, setNewScAmount] = useState('');
@@ -103,6 +106,7 @@ export default function App() {
   const myAlerts = state.notifications.filter(
     (n) => n.targetRole === role && (!n.childId || n.childId === activeChild.id)
   );
+  const unreadAlerts = myAlerts.filter((a) => !a.read);
 
   // Dispara notificação nativa quando chegar um novo alerta via Realtime
   useEffect(() => {
@@ -263,7 +267,7 @@ export default function App() {
           {role === 'parent' && tab === 'home' && (
             <>
               <div className="bg-white border-l-4 border-amber-500 border border-slate-200 rounded-xl p-3 text-xs text-slate-700">
-                <strong>Resumo ({activeChild.displayName}):</strong>{' '}
+                <strong>Resumo:</strong>{' '}
                 {pendingRequests.length
                   ? `${pendingRequests.length} solicitação(ões) aguardando revisão.`
                   : 'Nenhuma solicitação pendente.'}{' '}
@@ -525,23 +529,63 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Configurador de Atalhos / Combos / Privilégios */}
+              {/* Catálogo de Ações */}
               <div className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2">
                 <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                  Configurar Botões, Combos & Privilégios
+                  Catálogo de Ações
                 </div>
-                <div className="max-h-44 overflow-y-auto space-y-1.5">
+                <div className="max-h-48 overflow-y-auto space-y-1.5">
                   {state.shortcuts.map((s) => (
-                    <div key={s.id} className="flex justify-between items-center bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs">
-                      <span>
+                    <div
+                      key={s.id}
+                      className={`flex justify-between items-center border rounded-xl px-2.5 py-1.5 text-xs ${
+                        editingScId === s.id
+                          ? 'bg-amber-50 border-amber-400'
+                          : 'bg-slate-50 border-slate-200'
+                      }`}
+                    >
+                      <span className="min-w-0 truncate pr-2">
                         <strong>{s.title}</strong>{' '}
                         <span className="text-slate-500">
                           ({s.type === 'privilege' ? `${s.pointsValue} pts` : `${formatBRL(s.amount)} / ${s.pointsValue} pts`})
                         </span>
                       </span>
-                      <button onClick={() => store.deleteShortcut(s.id)} className="text-red-500 p-1">
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        <button
+                          onClick={() => {
+                            setEditingScId(s.id);
+                            setNewScType(s.type);
+                            setNewScTitle(s.title);
+                            setNewScAmount(String(Math.abs(s.amount)));
+                            setNewScPoints(String(s.pointsValue));
+                          }}
+                          className="text-slate-600 hover:text-slate-900 p-1"
+                          title="Editar"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            store.cloneShortcut(s.id);
+                            notify(`"${s.title}" clonado!`);
+                          }}
+                          className="text-blue-600 hover:text-blue-800 p-1"
+                          title="Clonar"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (editingScId === s.id) setEditingScId(null);
+                            store.deleteShortcut(s.id);
+                            notify('Ação removida.');
+                          }}
+                          className="text-red-500 hover:text-red-700 p-1"
+                          title="Excluir"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -579,24 +623,51 @@ export default function App() {
                     className="border border-slate-300 rounded-lg px-2 py-1.5 text-xs"
                   />
                 </div>
-                <button
-                  onClick={() => {
-                    if (!newScTitle.trim()) return notify('Informe o nome.');
-                    store.addShortcut(newScType, newScTitle.trim(), Number(newScAmount) || 0, Number(newScPoints) || 0);
-                    setNewScTitle('');
-                    setNewScAmount('');
-                    notify('Atalho criado!');
-                  }}
-                  className="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
-                >
-                  + Adicionar Botão
-                </button>
+                <div className="flex gap-1.5">
+                  {editingScId && (
+                    <button
+                      onClick={() => {
+                        setEditingScId(null);
+                        setNewScTitle('');
+                        setNewScAmount('');
+                        setNewScPoints('5');
+                      }}
+                      className="px-3 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold"
+                    >
+                      Cancelar
+                    </button>
+                  )}
+                  <button
+                    onClick={() => {
+                      if (!newScTitle.trim()) return notify('Informe o nome.');
+                      if (editingScId) {
+                        store.updateShortcut(editingScId, {
+                          type: newScType,
+                          title: newScTitle.trim(),
+                          amount: Number(newScAmount) || 0,
+                          pointsValue: Number(newScPoints) || 0,
+                        });
+                        setEditingScId(null);
+                        notify('Ação atualizada!');
+                      } else {
+                        store.addShortcut(newScType, newScTitle.trim(), Number(newScAmount) || 0, Number(newScPoints) || 0);
+                        notify('Ação criada!');
+                      }
+                      setNewScTitle('');
+                      setNewScAmount('');
+                      setNewScPoints('5');
+                    }}
+                    className="flex-1 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
+                  >
+                    {editingScId ? 'Salvar Alteração' : '+ Adicionar Ação'}
+                  </button>
+                </div>
               </div>
 
               {/* Desafios */}
               <div className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2">
                 <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                  Missões & Desafios ({activeChild.displayName})
+                  Missões & Desafios
                 </div>
                 {activeChild.challenges.map((ch) => (
                   <div key={ch.id} className="flex justify-between items-center bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs">
@@ -814,38 +885,67 @@ export default function App() {
           {/* ================= ALERTAS (AMBOS) ================= */}
           {tab === 'alerts' && (
             <div className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                  Alertas & Lembretes ({myAlerts.length})
+                  Alertas & Lembretes ({unreadAlerts.length} novos)
                 </div>
-                {notifPermission !== 'unsupported' && notifPermission !== 'granted' && (
-                  <button
-                    onClick={async () => {
-                      const res = await requestNotificationPermission();
-                      setNotifPermission(res);
-                      notify(
-                        res === 'granted'
-                          ? 'Notificações ativadas neste celular!'
-                          : 'Permissão de notificação não concedida.'
-                      );
-                    }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-[10.5px] font-bold"
-                  >
-                    <BellRing className="w-3.5 h-3.5" /> Ativar Push
-                  </button>
-                )}
+                <div className="flex items-center gap-1.5">
+                  {unreadAlerts.length > 0 && (
+                    <button
+                      onClick={() => {
+                        store.markAllNotificationsRead(role, activeChild.id);
+                        notify('Alertas marcados como lidos.');
+                      }}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 text-slate-700 text-[10.5px] font-bold"
+                    >
+                      <CheckCheck className="w-3.5 h-3.5" /> Ler todos
+                    </button>
+                  )}
+                  {notifPermission !== 'unsupported' && notifPermission !== 'granted' && (
+                    <button
+                      onClick={async () => {
+                        const res = await requestNotificationPermission();
+                        setNotifPermission(res);
+                        notify(
+                          res === 'granted'
+                            ? 'Notificações ativadas neste celular!'
+                            : 'Permissão de notificação não concedida.'
+                        );
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-[10.5px] font-bold"
+                    >
+                      <BellRing className="w-3.5 h-3.5" /> Ativar Push
+                    </button>
+                  )}
+                </div>
               </div>
               {myAlerts.length === 0 ? (
                 <p className="text-xs text-slate-400 text-center py-4">Nenhum alerta no momento.</p>
               ) : (
                 myAlerts.map((a) => (
-                  <div key={a.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                    <div className="flex justify-between font-bold text-slate-800">
-                      <span>{a.title}</span>
-                      <span className="text-[10px] text-slate-400">{formatDateTimeBR(a.createdAt)}</span>
+                  <button
+                    key={a.id}
+                    onClick={() => {
+                      store.markNotificationRead(a.id);
+                      if (role === 'parent' && a.title.toLowerCase().includes('pedido')) {
+                        setTab('home');
+                      }
+                    }}
+                    className={`w-full text-left p-2.5 rounded-xl border text-xs transition ${
+                      a.read
+                        ? 'bg-slate-50 border-slate-200 opacity-75'
+                        : 'bg-amber-50/70 border-amber-300 shadow-sm'
+                    }`}
+                  >
+                    <div className="flex justify-between font-bold text-slate-800 gap-2">
+                      <span className="flex items-center gap-1.5">
+                        {!a.read && <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />}
+                        {a.title}
+                      </span>
+                      <span className="text-[10px] text-slate-400 shrink-0">{formatDateTimeBR(a.createdAt)}</span>
                     </div>
                     <p className="text-slate-600 mt-0.5">{a.body}</p>
-                  </div>
+                  </button>
                 ))
               )}
             </div>
@@ -929,6 +1029,12 @@ export default function App() {
                   <option value="fintech">Fintech Roxo</option>
                   <option value="royal">Azul Royal</option>
                   <option value="areia">Areia Renascentista</option>
+                  <option value="noite">Noite (Escuro)</option>
+                  <option value="obsidian">Obsidiana (Escuro Ouro)</option>
+                  <option value="rosa">Rosa Pink</option>
+                  <option value="coral">Coral Pôr do Sol</option>
+                  <option value="menta">Menta Fresca</option>
+                  <option value="grafite">Grafite Executivo</option>
                 </select>
               </div>
 
@@ -1026,9 +1132,9 @@ export default function App() {
             }`}
           >
             <Bell className="w-5 h-5" /> Alertas
-            {myAlerts.length > 0 && (
+            {unreadAlerts.length > 0 && (
               <span className="absolute -top-0.5 right-5 bg-red-600 text-white text-[9px] font-extrabold rounded-full min-w-[15px] h-[15px] flex items-center justify-center px-1">
-                {myAlerts.length}
+                {unreadAlerts.length}
               </span>
             )}
           </button>
