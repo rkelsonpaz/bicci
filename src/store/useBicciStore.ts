@@ -20,7 +20,10 @@ import {
 
 const STORAGE_KEY = 'bicci_state_v1';
 
-export function useBicciStore(familyId?: string) {
+export function useBicciStore(
+  familyId?: string,
+  childSession?: { authUserId: string; displayName: string } | null
+) {
   const [state, setState] = useState<BicciState>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -33,6 +36,7 @@ export function useBicciStore(familyId?: string) {
   const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'online'>(
     familyId && isSupabaseConfigured ? 'syncing' : 'local'
   );
+  const [hydrated, setHydrated] = useState(!familyId || !isSupabaseConfigured);
   const hydratedRef = useRef(false);
   const skipNextPushRef = useRef(false);
 
@@ -41,11 +45,13 @@ export function useBicciStore(familyId?: string) {
     if (!familyId || !isSupabaseConfigured || !supabase) {
       setSyncStatus('local');
       hydratedRef.current = false;
+      setHydrated(true);
       return;
     }
 
     let cancelled = false;
     setSyncStatus('syncing');
+    setHydrated(false);
 
     supabase
       .from('families')
@@ -59,6 +65,7 @@ export function useBicciStore(familyId?: string) {
           setState(data.state_json as BicciState);
         }
         hydratedRef.current = true;
+        setHydrated(true);
         setSyncStatus('online');
       });
 
@@ -105,8 +112,43 @@ export function useBicciStore(familyId?: string) {
       });
   }, [state, familyId]);
 
+  const lockedChildId = childSession ? `c_${childSession.authUserId.slice(0, 8)}` : null;
+
+  // Se logou como filho e ainda não existe conta própria dele na família, cria automaticamente
+  useEffect(() => {
+    if (!hydrated || !childSession || !lockedChildId) return;
+    setState((prev) => {
+      if (prev.children.some((c) => c.id === lockedChildId)) return prev;
+      const newChild = {
+        id: lockedChildId,
+        displayName: childSession.displayName.trim() || 'Filho',
+        age: 10,
+        theme: 'florenca' as ThemeId,
+        balanceMode: 'full' as BalanceMode,
+        baseAllowance: 100,
+        cycleType: 'monthly' as CycleType,
+        allowNegative: false,
+        bonusCap: null,
+        savingsInterestRate: 5,
+        savingsBalance: 0,
+        pointsBalance: 0,
+        goals: [],
+        transactions: [],
+        requests: [],
+        challenges: [],
+        closedCycles: [],
+      };
+      return {
+        ...prev,
+        children: [...prev.children, newChild],
+      };
+    });
+  }, [hydrated, childSession?.authUserId, childSession?.displayName, lockedChildId]);
+
   const activeParent = state.parents.find((p) => p.id === state.activeParentId) ?? state.parents[0];
-  const activeChild = state.children.find((c) => c.id === state.activeChildId) ?? state.children[0];
+  const activeChild = lockedChildId
+    ? (state.children.find((c) => c.id === lockedChildId) ?? state.children[0])
+    : (state.children.find((c) => c.id === state.activeChildId) ?? state.children[0]);
 
   const updateChild = (childId: string, updater: (c: typeof activeChild) => typeof activeChild) => {
     setState((prev) => ({

@@ -38,6 +38,7 @@ import { ReviewModal } from './components/ReviewModal';
 import { StatementList } from './components/StatementList';
 
 type TabId = 'home' | 'manage' | 'savings' | 'alerts' | 'account';
+const APP_VERSION = '1.3.0';
 
 const THEME_OPTIONS: { id: ThemeId; label: string; swatch: string }[] = [
   { id: 'florenca', label: 'Florença (Esmeralda)', swatch: 'linear-gradient(135deg, #064e3b, #fbbf24)' },
@@ -54,7 +55,11 @@ const THEME_OPTIONS: { id: ThemeId; label: string; swatch: string }[] = [
 
 export default function App() {
   const auth = useAuthSession();
-  const store = useBicciStore(auth.profile?.familyId);
+  const childSession =
+    auth.profile?.role === 'child'
+      ? { authUserId: auth.profile.authUserId, displayName: auth.profile.displayName }
+      : null;
+  const store = useBicciStore(auth.profile?.familyId, childSession);
   const { state, activeParent, activeChild } = store;
 
   // Papel definido exclusivamente pela conta logada (sem chave de troca no topo)
@@ -235,17 +240,19 @@ export default function App() {
               </div>
             </div>
 
-            <select
-              value={activeChild.id}
-              onChange={(e) => store.setActiveChildId(e.target.value)}
-              className="bg-white/15 border border-white/25 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white"
-            >
-              {state.children.map((c) => (
-                <option key={c.id} value={c.id} className="text-slate-900">
-                  {c.displayName}
-                </option>
-              ))}
-            </select>
+            {role === 'parent' && (
+              <select
+                value={activeChild.id}
+                onChange={(e) => store.setActiveChildId(e.target.value)}
+                className="bg-white/15 border border-white/25 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white"
+              >
+                {state.children.map((c) => (
+                  <option key={c.id} value={c.id} className="text-slate-900">
+                    {c.displayName}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           {/* Saldo APENAS na aba Início */}
@@ -1217,7 +1224,7 @@ export default function App() {
 
               <div className="pt-2 border-t border-slate-100 flex justify-between items-center">
                 <span className="text-[11px] text-slate-400">
-                  Bicci v1.1 ({store.syncStatus === 'online' ? 'Nuvem' : 'Local'})
+                  Bicci v{APP_VERSION} ({store.syncStatus === 'online' ? 'Nuvem' : 'Local'})
                 </span>
                 <div className="flex items-center gap-3">
                   {role === 'parent' && (
