@@ -5,6 +5,7 @@ import {
   Camera,
   CheckCheck,
   ChevronDown,
+  Coins,
   Copy,
   Home,
   Lock,
@@ -269,7 +270,9 @@ export default function App() {
                 </div>
                 <div className="bg-white/10 rounded-xl p-2">
                   <div className="text-[10px] opacity-80">Pontos</div>
-                  <div className="text-xs font-extrabold text-amber-300">🪙 {summary.pointsBalance} pts</div>
+                  <div className="text-xs font-extrabold text-amber-300 flex items-center gap-1">
+                    <Coins className="w-3.5 h-3.5 shrink-0" /> {summary.pointsBalance} pts
+                  </div>
                 </div>
               </div>
             </div>
@@ -869,7 +872,7 @@ export default function App() {
             <>
               <BicciAvatar
                 child={activeChild}
-                customMessage={`Você tem ${formatBRL(summary.savingsBalance)} no Cofrinho (rende +${activeChild.savingsInterestRate}%) e 🪙 ${summary.pointsBalance} pontos para a Loja de Privilégios!`}
+                customMessage={`Você tem ${formatBRL(summary.savingsBalance)} no Cofrinho (rende +${activeChild.savingsInterestRate}%) e ${summary.pointsBalance} pontos para a Loja de Privilégios!`}
               />
 
               {/* Cofrinho e Metas */}
@@ -923,7 +926,9 @@ export default function App() {
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                     Loja de Privilégios (Pontos)
                   </span>
-                  <span className="text-xs font-extrabold text-amber-600">🪙 {summary.pointsBalance} pts</span>
+                  <span className="text-xs font-extrabold text-amber-600 inline-flex items-center gap-1">
+                    <Coins className="w-3.5 h-3.5" /> {summary.pointsBalance} pts
+                  </span>
                 </div>
                 <p className="text-[11px] text-slate-500">Troque seus pontos sem gastar o dinheiro da mesada!</p>
                 {privileges.map((p) => (
@@ -932,7 +937,9 @@ export default function App() {
                       <div className="text-xs font-bold text-slate-900 flex items-center gap-1">
                         <Sparkles className="w-3.5 h-3.5 text-amber-600" /> {p.title}
                       </div>
-                      <div className="text-[11px] font-bold text-amber-700">🪙 {p.pointsValue} pontos</div>
+                      <div className="text-[11px] font-bold text-amber-700 inline-flex items-center gap-1">
+                        <Coins className="w-3 h-3" /> {p.pointsValue} pontos
+                      </div>
                     </div>
                     <button
                       disabled={summary.pointsBalance < p.pointsValue}
