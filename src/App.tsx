@@ -38,7 +38,27 @@ import { ReviewModal } from './components/ReviewModal';
 import { StatementList } from './components/StatementList';
 
 type TabId = 'home' | 'manage' | 'savings' | 'alerts' | 'account';
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.1';
+
+const EMPTY_CHILD_PLACEHOLDER = {
+  id: '__empty__',
+  displayName: 'Sem filhos',
+  age: 0,
+  theme: 'florenca' as ThemeId,
+  balanceMode: 'full' as BalanceMode,
+  baseAllowance: 100,
+  cycleType: 'monthly' as CycleType,
+  allowNegative: false,
+  bonusCap: null,
+  savingsInterestRate: 5,
+  savingsBalance: 0,
+  pointsBalance: 0,
+  goals: [],
+  transactions: [],
+  requests: [],
+  challenges: [],
+  closedCycles: [],
+};
 
 const THEME_OPTIONS: { id: ThemeId; label: string; swatch: string }[] = [
   { id: 'florenca', label: 'Florença (Esmeralda)', swatch: 'linear-gradient(135deg, #064e3b, #fbbf24)' },
@@ -60,7 +80,9 @@ export default function App() {
       ? { authUserId: auth.profile.authUserId, displayName: auth.profile.displayName }
       : null;
   const store = useBicciStore(auth.profile?.familyId, childSession);
-  const { state, activeParent, activeChild } = store;
+  const { state, activeParent } = store;
+  const hasChildren = state.children.length > 0;
+  const activeChild = store.activeChild ?? EMPTY_CHILD_PLACEHOLDER;
 
   // Papel definido exclusivamente pela conta logada (sem chave de troca no topo)
   const role: UserRole = auth.profile?.role ?? 'parent';
@@ -240,7 +262,7 @@ export default function App() {
               </div>
             </div>
 
-            {role === 'parent' && (
+            {role === 'parent' && hasChildren && (
               <select
                 value={activeChild.id}
                 onChange={(e) => store.setActiveChildId(e.target.value)}
@@ -256,7 +278,7 @@ export default function App() {
           </div>
 
           {/* Saldo APENAS na aba Início */}
-          {tab === 'home' && (
+          {tab === 'home' && hasChildren && (
             <div>
               <div className="flex items-center justify-between text-[11px] opacity-85">
                 <span>Saldo da Conta</span>
@@ -289,7 +311,23 @@ export default function App() {
         {/* Conteúdo rolável */}
         <main className="flex-1 overflow-y-auto p-3.5 space-y-3">
           {/* ================= MÓDULO PAIS ================= */}
-          {role === 'parent' && tab === 'home' && (
+          {role === 'parent' && tab === 'home' && !hasChildren && (
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 text-center space-y-2.5">
+              <div className="text-sm font-extrabold text-slate-800">Nenhum filho conectado ainda</div>
+              <p className="text-xs text-slate-500">
+                Compartilhe o <strong>Código da Família</strong> (na aba <strong>Conta</strong>) para seus filhos
+                entrarem pelo celular deles. Assim que entrarem, o painel aparecerá aqui automaticamente.
+              </p>
+              <button
+                onClick={() => setTab('account')}
+                className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
+              >
+                Ver Código da Família
+              </button>
+            </div>
+          )}
+
+          {role === 'parent' && tab === 'home' && hasChildren && (
             <>
               <div className="bg-white border border-slate-200 border-l-4 border-l-amber-500 rounded-xl p-3 grid grid-cols-2 divide-x divide-slate-200 text-xs">
                 <div className="pr-2.5">
