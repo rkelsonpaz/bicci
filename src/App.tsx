@@ -4,6 +4,7 @@ import {
   BellRing,
   Camera,
   CheckCheck,
+  ChevronDown,
   Copy,
   Home,
   Lock,
@@ -35,6 +36,19 @@ import { ReviewModal } from './components/ReviewModal';
 import { StatementList } from './components/StatementList';
 
 type TabId = 'home' | 'manage' | 'savings' | 'alerts' | 'account';
+
+const THEME_OPTIONS: { id: ThemeId; label: string; swatch: string }[] = [
+  { id: 'florenca', label: 'Florença (Esmeralda)', swatch: 'linear-gradient(135deg, #064e3b, #fbbf24)' },
+  { id: 'fintech', label: 'Fintech Roxo', swatch: 'linear-gradient(135deg, #581c87, #c084fc)' },
+  { id: 'royal', label: 'Azul Royal', swatch: 'linear-gradient(135deg, #1e3a8a, #38bdf8)' },
+  { id: 'areia', label: 'Areia Renascentista', swatch: 'linear-gradient(135deg, #7c2d12, #fbbf24)' },
+  { id: 'noite', label: 'Noite (Escuro)', swatch: 'linear-gradient(135deg, #020617, #38bdf8)' },
+  { id: 'obsidian', label: 'Obsidiana (Escuro Ouro)', swatch: 'linear-gradient(135deg, #09090b, #f59e0b)' },
+  { id: 'rosa', label: 'Rosa Pink', swatch: 'linear-gradient(135deg, #be185d, #f472b6)' },
+  { id: 'coral', label: 'Coral Pôr do Sol', swatch: 'linear-gradient(135deg, #ea580c, #fb923c)' },
+  { id: 'menta', label: 'Menta Fresca', swatch: 'linear-gradient(135deg, #0f766e, #2dd4bf)' },
+  { id: 'grafite', label: 'Grafite Executivo', swatch: 'linear-gradient(135deg, #334155, #94a3b8)' },
+];
 
 export default function App() {
   const auth = useAuthSession();
@@ -72,6 +86,7 @@ export default function App() {
 
   // Transferência Cofrinho (Filho)
   const [saveAmount, setSaveAmount] = useState('10');
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
 
   // Evidência fotográfica no pedido do filho
   const [pendingShortcut, setPendingShortcut] = useState<ShortcutItem | null>(null);
@@ -387,8 +402,14 @@ export default function App() {
                       className="text-left p-2.5 rounded-xl border border-slate-200 border-l-4 border-l-emerald-600 bg-white active:scale-95 transition"
                     >
                       <div className="text-xs font-bold text-slate-800">{s.title}</div>
-                      <div className="text-[11px] font-bold text-emerald-600">
-                        + {formatBRL(s.amount)} • +{s.pointsValue} pts
+                      <div className="text-[11px] font-bold flex items-center gap-1">
+                        <span className="text-emerald-600">+ {formatBRL(s.amount)}</span>
+                        {s.pointsValue > 0 && (
+                          <>
+                            <span className="text-slate-300">•</span>
+                            <span className="text-amber-600">+{s.pointsValue} pts</span>
+                          </>
+                        )}
                       </div>
                     </button>
                   ))}
@@ -429,8 +450,14 @@ export default function App() {
                       className="text-left p-2.5 rounded-xl border border-amber-300 border-l-4 border-l-amber-500 bg-amber-50 active:scale-95 transition"
                     >
                       <div className="text-xs font-bold text-slate-900">⚡ {s.title}</div>
-                      <div className="text-[11px] font-bold text-amber-700">
-                        + {formatBRL(s.amount)} • +{s.pointsValue} pts
+                      <div className="text-[11px] font-bold flex items-center gap-1">
+                        <span className="text-emerald-600">+ {formatBRL(s.amount)}</span>
+                        {s.pointsValue > 0 && (
+                          <>
+                            <span className="text-slate-400">•</span>
+                            <span className="text-amber-600">+{s.pointsValue} pts</span>
+                          </>
+                        )}
                       </div>
                     </button>
                   ))}
@@ -546,8 +573,24 @@ export default function App() {
                     >
                       <span className="min-w-0 truncate pr-2">
                         <strong>{s.title}</strong>{' '}
-                        <span className="text-slate-500">
-                          ({s.type === 'privilege' ? `${s.pointsValue} pts` : `${formatBRL(s.amount)} / ${s.pointsValue} pts`})
+                        <span className="font-semibold">
+                          (
+                          {s.type === 'privilege' ? (
+                            <span className="text-amber-600">{s.pointsValue} pts</span>
+                          ) : (
+                            <>
+                              <span className={s.amount < 0 ? 'text-red-600' : 'text-emerald-600'}>
+                                {s.amount > 0 ? `+${formatBRL(s.amount)}` : formatBRL(s.amount)}
+                              </span>
+                              {s.pointsValue > 0 && (
+                                <>
+                                  <span className="text-slate-400"> / </span>
+                                  <span className="text-amber-600">+{s.pointsValue} pts</span>
+                                </>
+                              )}
+                            </>
+                          )}
+                          )
                         </span>
                       </span>
                       <div className="flex items-center gap-0.5 shrink-0">
@@ -673,8 +716,9 @@ export default function App() {
                   <div key={ch.id} className="flex justify-between items-center bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs">
                     <div>
                       <strong>{ch.title}</strong>
-                      <div className="text-[10.5px] text-slate-500">
-                        +{formatBRL(ch.rewardAmount)} • +{ch.rewardPoints} pts • Prazo: {ch.dueDate}
+                      <div className="text-[10.5px] font-semibold text-slate-500">
+                        <span className="text-emerald-600">+{formatBRL(ch.rewardAmount)}</span> •{' '}
+                        <span className="text-amber-600">+{ch.rewardPoints} pts</span> • Prazo: {ch.dueDate}
                       </div>
                     </div>
                     {ch.status === 'active' ? (
@@ -740,8 +784,14 @@ export default function App() {
                       className="text-left p-2.5 rounded-xl border border-slate-200 border-l-4 border-l-emerald-600 bg-white active:scale-95 transition"
                     >
                       <div className="text-xs font-bold text-slate-800">🙋 {s.title}</div>
-                      <div className="text-[11px] font-bold text-emerald-600">
-                        +{formatBRL(s.amount)} • +{s.pointsValue} pts
+                      <div className="text-[11px] font-bold flex items-center gap-1">
+                        <span className="text-emerald-600">+{formatBRL(s.amount)}</span>
+                        {s.pointsValue > 0 && (
+                          <>
+                            <span className="text-slate-300">•</span>
+                            <span className="text-amber-600">+{s.pointsValue} pts</span>
+                          </>
+                        )}
                       </div>
                     </button>
                   ))}
@@ -1013,29 +1063,49 @@ export default function App() {
                 </>
               )}
 
-              <div className="flex justify-between items-center text-xs">
-                <span>Tema individual</span>
-                <select
-                  value={activeTheme}
-                  onChange={(e) => {
-                    const next = e.target.value as ThemeId;
-                    if (role === 'parent') store.updateParentProfile(activeParent.id, { theme: next });
-                    else store.updateChildConfig(activeChild.id, { theme: next });
-                    notify('Tema salvo para este perfil!');
-                  }}
-                  className="border border-slate-300 rounded-lg px-2 py-1 font-semibold bg-slate-50"
-                >
-                  <option value="florenca">Florença (Esmeralda)</option>
-                  <option value="fintech">Fintech Roxo</option>
-                  <option value="royal">Azul Royal</option>
-                  <option value="areia">Areia Renascentista</option>
-                  <option value="noite">Noite (Escuro)</option>
-                  <option value="obsidian">Obsidiana (Escuro Ouro)</option>
-                  <option value="rosa">Rosa Pink</option>
-                  <option value="coral">Coral Pôr do Sol</option>
-                  <option value="menta">Menta Fresca</option>
-                  <option value="grafite">Grafite Executivo</option>
-                </select>
+              <div className="relative text-xs">
+                <div className="flex justify-between items-center gap-2">
+                  <span>Tema individual</span>
+                  <button
+                    type="button"
+                    onClick={() => setThemeMenuOpen((v) => !v)}
+                    className="inline-flex items-center gap-2 border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold bg-slate-50 text-slate-800"
+                  >
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0"
+                      style={{
+                        background: (THEME_OPTIONS.find((t) => t.id === activeTheme) ?? THEME_OPTIONS[0]).swatch,
+                      }}
+                    />
+                    <span>{(THEME_OPTIONS.find((t) => t.id === activeTheme) ?? THEME_OPTIONS[0]).label}</span>
+                    <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                  </button>
+                </div>
+                {themeMenuOpen && (
+                  <div className="mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg p-1.5 grid grid-cols-1 gap-1 max-h-56 overflow-y-auto">
+                    {THEME_OPTIONS.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => {
+                          if (role === 'parent') store.updateParentProfile(activeParent.id, { theme: t.id });
+                          else store.updateChildConfig(activeChild.id, { theme: t.id });
+                          setThemeMenuOpen(false);
+                          notify(`Tema "${t.label}" aplicado!`);
+                        }}
+                        className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-xs font-semibold transition ${
+                          activeTheme === t.id ? 'bg-amber-50 text-slate-900 ring-1 ring-amber-400' : 'hover:bg-slate-50 text-slate-700'
+                        }`}
+                      >
+                        <span
+                          className="w-4 h-4 rounded-full border border-black/15 shrink-0"
+                          style={{ background: t.swatch }}
+                        />
+                        <span>{t.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {auth.profile && (
