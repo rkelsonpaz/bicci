@@ -1,4 +1,44 @@
-import type { ChildAccount, Transaction } from '../types/bicci';
+import type { ChildAccount, PointsRateTable, Transaction } from '../types/bicci';
+
+export const DEFAULT_POINTS_RATES: PointsRateTable = {
+  bonusPerBRL: 2,
+  comboPerBRL: 2.5,
+  challengePerBRL: 2,
+  savingsPerBRL: 0.5,
+  penaltyPerBRL: 1,
+};
+
+export type PointsCategory = 'bonus' | 'combo' | 'challenge' | 'savings' | 'penalty';
+
+/**
+ * Calcula a quantidade de pontos proporcional ao valor em R$ conforme a tabela configurada.
+ * Para penalidades, retorna valor negativo (ou 0 se penaltyPerBRL = 0).
+ * Para Cofrinho, garante mínimo de 1 pt quando amount > 0 e savingsPerBRL > 0.
+ */
+export function calculatePointsForAmount(
+  category: PointsCategory,
+  amount: number,
+  rates: PointsRateTable = DEFAULT_POINTS_RATES
+): number {
+  const abs = Math.abs(amount);
+  if (abs <= 0) return 0;
+  switch (category) {
+    case 'bonus':
+      return Math.round(abs * Math.max(0, rates.bonusPerBRL));
+    case 'combo':
+      return Math.round(abs * Math.max(0, rates.comboPerBRL));
+    case 'challenge':
+      return Math.round(abs * Math.max(0, rates.challengePerBRL));
+    case 'savings': {
+      if (rates.savingsPerBRL <= 0) return 0;
+      return Math.max(1, Math.round(abs * rates.savingsPerBRL));
+    }
+    case 'penalty': {
+      const pts = Math.round(abs * Math.max(0, rates.penaltyPerBRL));
+      return pts === 0 ? 0 : -pts;
+    }
+  }
+}
 
 export interface AccountSummary {
   balance: number;

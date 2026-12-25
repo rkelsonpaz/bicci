@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   calculateAccountSummary,
   calculatePartialAmount,
+  calculatePointsForAmount,
   calculateSavingsInterest,
   createReversalTransaction,
+  DEFAULT_POINTS_RATES,
 } from './financeEngine';
 import type { ChildAccount } from '../types/bicci';
 
@@ -87,5 +89,15 @@ describe('Bicci Finance Engine', () => {
     expect(rev.amount).toBe(5);
     expect(rev.reversedTxId).toBe('t1');
     expect(calculateSavingsInterest(100, 5)).toBe(5);
+  });
+
+  it('calculates proportional points across all categories', () => {
+    expect(calculatePointsForAmount('bonus', 5, DEFAULT_POINTS_RATES)).toBe(10);
+    expect(calculatePointsForAmount('combo', 10, DEFAULT_POINTS_RATES)).toBe(25);
+    expect(calculatePointsForAmount('challenge', 15, DEFAULT_POINTS_RATES)).toBe(30);
+    expect(calculatePointsForAmount('savings', 10, DEFAULT_POINTS_RATES)).toBe(5);
+    expect(calculatePointsForAmount('savings', 40, DEFAULT_POINTS_RATES)).toBe(20);
+    expect(calculatePointsForAmount('savings', 1, DEFAULT_POINTS_RATES)).toBe(1);
+    expect(calculatePointsForAmount('penalty', -5, DEFAULT_POINTS_RATES)).toBe(-5);
   });
 });

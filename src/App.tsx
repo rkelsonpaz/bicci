@@ -31,14 +31,14 @@ import {
   showLocalNotification,
 } from './lib/notifications';
 import { AuthScreen } from './components/AuthScreen';
-import { calculateAccountSummary, formatBRL, formatDateTimeBR } from './engine/financeEngine';
+import { calculateAccountSummary, calculatePointsForAmount, formatBRL, formatDateTimeBR } from './engine/financeEngine';
 import type { BalanceMode, BonusRequest, CycleType, ShortcutItem, ShortcutType, ThemeId, UserRole } from './types/bicci';
 import { BicciAvatar } from './components/BicciAvatar';
 import { ReviewModal } from './components/ReviewModal';
 import { StatementList } from './components/StatementList';
 
 type TabId = 'home' | 'manage' | 'savings' | 'alerts' | 'account';
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 
 const THEME_OPTIONS: { id: ThemeId; label: string; swatch: string }[] = [
   { id: 'florenca', label: 'Florença (Esmeralda)', swatch: 'linear-gradient(135deg, #064e3b, #fbbf24)' },
@@ -394,7 +394,13 @@ export default function App() {
                           const val = Number(avulsoAmount);
                           if (!avulsoTitle.trim() || !val) return notify('Preencha descrição e valor.');
                           const signed = avulsoType === 'bonus' ? Math.abs(val) : -Math.abs(val);
-                          store.addTransaction(activeChild.id, avulsoType, avulsoTitle.trim(), signed, avulsoType === 'bonus' ? 5 : 0);
+                          const pts =
+                            avulsoType === 'bonus'
+                              ? calculatePointsForAmount('bonus', val, store.pointsRates)
+                              : avulsoType === 'penalty'
+                              ? calculatePointsForAmount('penalty', val, store.pointsRates)
+                              : 0;
+                          store.addTransaction(activeChild.id, avulsoType, avulsoTitle.trim(), signed, pts);
                           setAvulsoTitle('');
                           setAvulsoAmount('');
                           setAvulsoOpen(false);
@@ -437,19 +443,33 @@ export default function App() {
               <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
                 <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-2">Penalidades</div>
                 <div className="grid grid-cols-2 gap-2">
-                  {penalties.map((s) => (
-                    <button
-                      key={s.id}
-                      onClick={() => {
-                        store.addTransaction(activeChild.id, 'penalty', s.title, s.amount, 0);
-                        notify(`${formatBRL(s.amount)} (${s.title})`);
-                      }}
-                      className="text-left p-2.5 rounded-xl border border-slate-200 border-l-4 border-l-red-600 bg-white active:scale-95 transition"
-                    >
-                      <div className="text-xs font-bold text-slate-800">{s.title}</div>
-                      <div className="text-[11px] font-bold text-red-600">{formatBRL(s.amount)}</div>
-                    </button>
-                  ))}
+                  {penalties.map((s) => {
+                    const penaltyPts =
+                      s.pointsValue > 0
+                        ? -s.pointsValue
+                        : calculatePointsForAmount('penalty', s.amount, store.pointsRates);
+                    return (
+                      <button
+                        key={s.id}
+                        onClick={() => {
+                          store.addTransaction(activeChild.id, 'penalty', s.title, s.amount, penaltyPts);
+                          notify(`${formatBRL(s.amount)}${penaltyPts < 0 ? ` (${penaltyPts} pts)` : ''} — ${s.title}`);
+                        }}
+                        className="text-left p-2.5 rounded-xl border border-slate-200 border-l-4 border-l-red-600 bg-white active:scale-95 transition"
+                      >
+                        <div className="text-xs font-bold text-slate-800">{s.title}</div>
+                        <div className="text-[11px] font-bold flex items-center gap-1">
+                          <span className="text-red-600">{formatBRL(s.amount)}</span>
+                          {penaltyPts < 0 && (
+                            <>
+                              <span className="text-slate-300">•</span>
+                              <span className="text-amber-600">{penaltyPts} pts</span>
+                            </>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -570,6 +590,72 @@ export default function App() {
                   >
                     Fechar → Cofrinho
                   </button>
+                </div>
+              </div>
+
+              {/* Tabela de Pontos (por R$ 1,00) */}
+              <div className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 inline-flex items-center gap-1">
+                    <Coins className="w-3.5 h-3.5 text-amber-600" /> Tabela de Pontos (por R$ 1)
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <label className="flex justify-between items-center bg-emerald-50/60 border border-emerald-200 rounded-xl px-2.5 py-1.5">
+                    <span className="font-semibold text-emerald-900">Bonificações</span>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      value={store.pointsRates.bonusPerBRL}
+                      onChange={(e) => store.updatePointsRates({ bonusPerBRL: Math.max(0, Number(e.target.value) || 0) })}
+                      className="w-14 text-right font-bold bg-white border border-emerald-300 rounded-lg px-1.5 py-0.5"
+                    />
+                  </label>
+                  <label className="flex justify-between items-center bg-amber-50/70 border border-amber-200 rounded-xl px-2.5 py-1.5">
+                    <span className="font-semibold text-amber-900">Combos</span>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      value={store.pointsRates.comboPerBRL}
+                      onChange={(e) => store.updatePointsRates({ comboPerBRL: Math.max(0, Number(e.target.value) || 0) })}
+                      className="w-14 text-right font-bold bg-white border border-amber-300 rounded-lg px-1.5 py-0.5"
+                    />
+                  </label>
+                  <label className="flex justify-between items-center bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+                    <span className="font-semibold text-slate-800">Desafios</span>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      value={store.pointsRates.challengePerBRL}
+                      onChange={(e) => store.updatePointsRates({ challengePerBRL: Math.max(0, Number(e.target.value) || 0) })}
+                      className="w-14 text-right font-bold bg-white border border-slate-300 rounded-lg px-1.5 py-0.5"
+                    />
+                  </label>
+                  <label className="flex justify-between items-center bg-sky-50/60 border border-sky-200 rounded-xl px-2.5 py-1.5">
+                    <span className="font-semibold text-sky-900">Cofrinho</span>
+                    <input
+                      type="number"
+                      step="0.25"
+                      min="0"
+                      value={store.pointsRates.savingsPerBRL}
+                      onChange={(e) => store.updatePointsRates({ savingsPerBRL: Math.max(0, Number(e.target.value) || 0) })}
+                      className="w-14 text-right font-bold bg-white border border-sky-300 rounded-lg px-1.5 py-0.5"
+                    />
+                  </label>
+                  <label className="col-span-2 flex justify-between items-center bg-red-50/60 border border-red-200 rounded-xl px-2.5 py-1.5">
+                    <span className="font-semibold text-red-900">Penalidades (desconto por R$ 1)</span>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      value={store.pointsRates.penaltyPerBRL}
+                      onChange={(e) => store.updatePointsRates({ penaltyPerBRL: Math.max(0, Number(e.target.value) || 0) })}
+                      className="w-16 text-right font-bold bg-white border border-red-300 rounded-lg px-1.5 py-0.5"
+                    />
+                  </label>
                 </div>
               </div>
 
@@ -736,7 +822,15 @@ export default function App() {
                       type="number"
                       placeholder="Valor R$"
                       value={newScAmount}
-                      onChange={(e) => setNewScAmount(e.target.value)}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        setNewScAmount(raw);
+                        const num = Number(raw);
+                        if (num > 0) {
+                          const cat = newScType === 'combo' ? 'combo' : newScType === 'penalty' ? 'penalty' : 'bonus';
+                          setNewScPoints(String(Math.abs(calculatePointsForAmount(cat, num, store.pointsRates))));
+                        }
+                      }}
                       className="border border-slate-300 rounded-lg px-2 py-1.5 text-xs"
                     />
                   )}
@@ -967,12 +1061,12 @@ export default function App() {
                     onClick={() => {
                       const val = Number(saveAmount);
                       if (val <= 0 || val > summary.balance) return notify('Saldo insuficiente na conta.');
-                      store.transferToSavings(activeChild.id, val, activeChild.goals[0]?.id);
-                      notify(`Guardou ${formatBRL(val)} (+5 pts)!`);
+                      const pts = store.transferToSavings(activeChild.id, val, activeChild.goals[0]?.id);
+                      notify(`Guardou ${formatBRL(val)}${pts > 0 ? ` (+${pts} pts)` : ''}!`);
                     }}
                     className="flex-1 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold"
                   >
-                    Guardar no Cofrinho (+5 pts)
+                    Guardar no Cofrinho (+{calculatePointsForAmount('savings', Number(saveAmount) || 0, store.pointsRates)} pts)
                   </button>
                 </div>
               </div>

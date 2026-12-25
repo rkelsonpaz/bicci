@@ -4,6 +4,7 @@ import type {
   BalanceMode,
   BicciState,
   CycleType,
+  PointsRateTable,
   ShortcutItem,
   ShortcutType,
   ThemeId,
@@ -12,8 +13,10 @@ import type {
 import { INITIAL_STATE } from './initialState';
 import {
   calculateAccountSummary,
+  calculatePointsForAmount,
   calculateSavingsInterest,
   createReversalTransaction,
+  DEFAULT_POINTS_RATES,
   formatBRL,
   round2,
 } from '../engine/financeEngine';
@@ -144,6 +147,22 @@ export function useBicciStore(
       };
     });
   }, [hydrated, childSession?.authUserId, childSession?.displayName, lockedChildId]);
+
+  const pointsRates: PointsRateTable = {
+    ...DEFAULT_POINTS_RATES,
+    ...(state.pointsRates ?? {}),
+  };
+
+  const updatePointsRates = (patch: Partial<PointsRateTable>) => {
+    setState((prev) => ({
+      ...prev,
+      pointsRates: {
+        ...DEFAULT_POINTS_RATES,
+        ...(prev.pointsRates ?? {}),
+        ...patch,
+      },
+    }));
+  };
 
   const activeParent = state.parents.find((p) => p.id === state.activeParentId) ?? state.parents[0];
   const activeChild = lockedChildId
@@ -337,7 +356,8 @@ export function useBicciStore(
 
   const transferToSavings = (childId: string, amount: number, goalId?: string) => {
     const val = round2(Math.max(0, amount));
-    if (val <= 0) return;
+    if (val <= 0) return 0;
+    const earnedPts = calculatePointsForAmount('savings', val, pointsRates);
     updateChild(childId, (c) => ({
       ...c,
       savingsBalance: round2(c.savingsBalance + val),
@@ -349,14 +369,15 @@ export function useBicciStore(
           type: 'savings_transfer',
           title: 'Guardou no Cofrinho',
           amount: -val,
-          pointsDelta: 5,
+          pointsDelta: earnedPts,
           createdBy: c.displayName,
           createdAt: new Date().toISOString(),
         },
         ...c.transactions,
       ],
-      pointsBalance: c.pointsBalance + 5,
+      pointsBalance: c.pointsBalance + earnedPts,
     }));
+    return earnedPts;
   };
 
   const redeemPrivilege = (childId: string, privilege: ShortcutItem) => {
@@ -585,6 +606,8 @@ export function useBicciStore(
   return {
     state,
     syncStatus,
+    pointsRates,
+    updatePointsRates,
     activeParent,
     activeChild,
     setActiveParentId,

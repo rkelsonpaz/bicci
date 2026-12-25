@@ -135,6 +135,14 @@ export interface ChildAccount {
   closedCycles: CycleSnapshot[];
 }
 
+export interface PointsRateTable {
+  bonusPerBRL: number;     // Ex: 2 pts por R$ 1
+  comboPerBRL: number;     // Ex: 2.5 pts por R$ 1
+  challengePerBRL: number; // Ex: 2 pts por R$ 1
+  savingsPerBRL: number;   // Ex: 0.5 pt por R$ 1 (mín. 1 pt)
+  penaltyPerBRL: number;   // Ex: 1 pt descontado por R$ 1
+}
+
 export interface BicciState {
   parents: UserProfile[];
   activeParentId: string;
@@ -142,4 +150,5 @@ export interface BicciState {
   activeChildId: string;
   shortcuts: ShortcutItem[];
   notifications: NotificationItem[];
+  pointsRates?: PointsRateTable;
 }
