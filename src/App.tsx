@@ -571,30 +571,52 @@ export default function App() {
                 <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                   Catálogo de Ações
                 </div>
-                <div className="max-h-72 overflow-y-auto space-y-3 pr-0.5">
+                <div className="max-h-96 overflow-y-auto space-y-2.5 pr-0.5">
                   {(
                     [
                       {
-                        key: 'actions',
-                        label: 'Ações (Bonificações & Penalidades)',
-                        items: state.shortcuts.filter((s) => s.type === 'bonus' || s.type === 'penalty'),
+                        key: 'bonuses',
+                        label: 'Bonificações',
+                        boxClass: 'bg-emerald-50/45 border-emerald-200',
+                        titleClass: 'text-emerald-800',
+                        itemClass: 'bg-white border-emerald-200/80 border-l-4 border-l-emerald-500',
+                        items: state.shortcuts.filter((s) => s.type === 'bonus'),
+                      },
+                      {
+                        key: 'penalties',
+                        label: 'Penalidades',
+                        boxClass: 'bg-red-50/45 border-red-200',
+                        titleClass: 'text-red-800',
+                        itemClass: 'bg-white border-red-200/80 border-l-4 border-l-red-500',
+                        items: state.shortcuts.filter((s) => s.type === 'penalty'),
                       },
                       {
                         key: 'combos',
                         label: 'Combos',
+                        boxClass: 'bg-amber-50/55 border-amber-200',
+                        titleClass: 'text-amber-800',
+                        itemClass: 'bg-white border-amber-300 border-l-4 border-l-amber-500',
                         items: state.shortcuts.filter((s) => s.type === 'combo'),
                       },
                       {
                         key: 'privileges',
-                        label: 'Privilégios (Loja de Pontos)',
+                        label: 'Privilégios • Loja de Pontos',
+                        boxClass: 'bg-violet-50/45 border-violet-200',
+                        titleClass: 'text-violet-800',
+                        itemClass: 'bg-white border-violet-200/80 border-l-4 border-l-violet-500',
                         items: state.shortcuts.filter((s) => s.type === 'privilege'),
                       },
                     ] as const
                   ).map((group) => (
-                    <div key={group.key} className="space-y-1.5">
-                      <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-0.5">
-                        <span>{group.label}</span>
-                        <span>{group.items.length}</span>
+                    <div key={group.key} className={`rounded-xl border p-2.5 space-y-1.5 ${group.boxClass}`}>
+                      <div className={`flex items-center justify-between text-[10.5px] font-extrabold uppercase tracking-wider px-0.5 ${group.titleClass}`}>
+                        <span className="inline-flex items-center gap-1">
+                          {group.key === 'privileges' && <Coins className="w-3.5 h-3.5 text-amber-600" />}
+                          {group.label}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded-full bg-white/80 text-[10px] font-bold">
+                          {group.items.length}
+                        </span>
                       </div>
                       {group.items.length === 0 ? (
                         <div className="text-[11px] text-slate-400 italic px-2 py-1">Nenhum item cadastrado.</div>
@@ -602,10 +624,8 @@ export default function App() {
                         group.items.map((s) => (
                           <div
                             key={s.id}
-                            className={`flex justify-between items-center border rounded-xl px-2.5 py-1.5 text-xs ${
-                              editingScId === s.id
-                                ? 'bg-amber-50 border-amber-400'
-                                : 'bg-slate-50 border-slate-200'
+                            className={`flex justify-between items-center border rounded-xl px-2.5 py-1.5 text-xs shadow-sm ${
+                              editingScId === s.id ? 'bg-amber-50 border-amber-500 ring-1 ring-amber-400' : group.itemClass
                             }`}
                           >
                             <span className="min-w-0 truncate pr-2">
