@@ -571,89 +571,119 @@ export default function App() {
                 <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                   Catálogo de Ações
                 </div>
-                <div className="max-h-48 overflow-y-auto space-y-1.5">
-                  {state.shortcuts.map((s) => (
-                    <div
-                      key={s.id}
-                      className={`flex justify-between items-center border rounded-xl px-2.5 py-1.5 text-xs ${
-                        editingScId === s.id
-                          ? 'bg-amber-50 border-amber-400'
-                          : 'bg-slate-50 border-slate-200'
-                      }`}
-                    >
-                      <span className="min-w-0 truncate pr-2">
-                        <strong>{s.title}</strong>{' '}
-                        <span className="font-semibold">
-                          (
-                          {s.type === 'privilege' ? (
-                            <span className="text-amber-600">{s.pointsValue} pts</span>
-                          ) : (
-                            <>
-                              <span className={s.amount < 0 ? 'text-red-600' : 'text-emerald-600'}>
-                                {s.amount > 0 ? `+${formatBRL(s.amount)}` : formatBRL(s.amount)}
-                              </span>
-                              {s.pointsValue > 0 && (
-                                <>
-                                  <span className="text-slate-400"> / </span>
-                                  <span className="text-amber-600">+{s.pointsValue} pts</span>
-                                </>
-                              )}
-                            </>
-                          )}
-                          )
-                        </span>
-                      </span>
-                      <div className="relative shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setOpenActionMenuId((prev) => (prev === s.id ? null : s.id))}
-                          className="p-1 rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-900"
-                          title="Opções"
-                        >
-                          <MoreVertical className="w-4 h-4" />
-                        </button>
-                        {openActionMenuId === s.id && (
-                          <div className="absolute right-0 top-7 z-30 w-28 bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-xs font-semibold">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingScId(s.id);
-                                setNewScType(s.type);
-                                setNewScTitle(s.title);
-                                setNewScAmount(String(Math.abs(s.amount)));
-                                setNewScPoints(String(s.pointsValue));
-                                setOpenActionMenuId(null);
-                              }}
-                              className="w-full px-2.5 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700"
-                            >
-                              <Pencil className="w-3.5 h-3.5" /> Editar
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                store.cloneShortcut(s.id);
-                                setOpenActionMenuId(null);
-                                notify(`"${s.title}" clonado!`);
-                              }}
-                              className="w-full px-2.5 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-blue-600"
-                            >
-                              <Copy className="w-3.5 h-3.5" /> Clonar
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (editingScId === s.id) setEditingScId(null);
-                                store.deleteShortcut(s.id);
-                                setOpenActionMenuId(null);
-                                notify('Ação removida.');
-                              }}
-                              className="w-full px-2.5 py-1.5 text-left hover:bg-red-50 flex items-center gap-2 text-red-600"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" /> Excluir
-                            </button>
-                          </div>
-                        )}
+                <div className="max-h-72 overflow-y-auto space-y-3 pr-0.5">
+                  {(
+                    [
+                      {
+                        key: 'actions',
+                        label: 'Ações (Bonificações & Penalidades)',
+                        items: state.shortcuts.filter((s) => s.type === 'bonus' || s.type === 'penalty'),
+                      },
+                      {
+                        key: 'combos',
+                        label: 'Combos',
+                        items: state.shortcuts.filter((s) => s.type === 'combo'),
+                      },
+                      {
+                        key: 'privileges',
+                        label: 'Privilégios (Loja de Pontos)',
+                        items: state.shortcuts.filter((s) => s.type === 'privilege'),
+                      },
+                    ] as const
+                  ).map((group) => (
+                    <div key={group.key} className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-0.5">
+                        <span>{group.label}</span>
+                        <span>{group.items.length}</span>
                       </div>
+                      {group.items.length === 0 ? (
+                        <div className="text-[11px] text-slate-400 italic px-2 py-1">Nenhum item cadastrado.</div>
+                      ) : (
+                        group.items.map((s) => (
+                          <div
+                            key={s.id}
+                            className={`flex justify-between items-center border rounded-xl px-2.5 py-1.5 text-xs ${
+                              editingScId === s.id
+                                ? 'bg-amber-50 border-amber-400'
+                                : 'bg-slate-50 border-slate-200'
+                            }`}
+                          >
+                            <span className="min-w-0 truncate pr-2">
+                              <strong>{s.title}</strong>{' '}
+                              <span className="font-semibold">
+                                (
+                                {s.type === 'privilege' ? (
+                                  <span className="text-amber-600">{s.pointsValue} pts</span>
+                                ) : (
+                                  <>
+                                    <span className={s.amount < 0 ? 'text-red-600' : 'text-emerald-600'}>
+                                      {s.amount > 0 ? `+${formatBRL(s.amount)}` : formatBRL(s.amount)}
+                                    </span>
+                                    {s.pointsValue > 0 && (
+                                      <>
+                                        <span className="text-slate-400"> / </span>
+                                        <span className="text-amber-600">+{s.pointsValue} pts</span>
+                                      </>
+                                    )}
+                                  </>
+                                )}
+                                )
+                              </span>
+                            </span>
+                            <div className="relative shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => setOpenActionMenuId((prev) => (prev === s.id ? null : s.id))}
+                                className="p-1 rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-900"
+                                title="Opções"
+                              >
+                                <MoreVertical className="w-4 h-4" />
+                              </button>
+                              {openActionMenuId === s.id && (
+                                <div className="absolute right-0 top-7 z-30 w-28 bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-xs font-semibold">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingScId(s.id);
+                                      setNewScType(s.type);
+                                      setNewScTitle(s.title);
+                                      setNewScAmount(String(Math.abs(s.amount)));
+                                      setNewScPoints(String(s.pointsValue));
+                                      setOpenActionMenuId(null);
+                                    }}
+                                    className="w-full px-2.5 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700"
+                                  >
+                                    <Pencil className="w-3.5 h-3.5" /> Editar
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      store.cloneShortcut(s.id);
+                                      setOpenActionMenuId(null);
+                                      notify(`"${s.title}" clonado!`);
+                                    }}
+                                    className="w-full px-2.5 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-blue-600"
+                                  >
+                                    <Copy className="w-3.5 h-3.5" /> Clonar
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (editingScId === s.id) setEditingScId(null);
+                                      store.deleteShortcut(s.id);
+                                      setOpenActionMenuId(null);
+                                      notify('Ação removida.');
+                                    }}
+                                    className="w-full px-2.5 py-1.5 text-left hover:bg-red-50 flex items-center gap-2 text-red-600"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" /> Excluir
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        ))
+                      )}
                     </div>
                   ))}
                 </div>
