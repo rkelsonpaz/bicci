@@ -9,6 +9,7 @@ import {
   Home,
   Lock,
   LogOut,
+  MoreVertical,
   Pencil,
   PiggyBank,
   Plus,
@@ -87,6 +88,7 @@ export default function App() {
   // Transferência Cofrinho (Filho)
   const [saveAmount, setSaveAmount] = useState('10');
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+  const [openActionMenuId, setOpenActionMenuId] = useState<string | null>(null);
 
   // Evidência fotográfica no pedido do filho
   const [pendingShortcut, setPendingShortcut] = useState<ShortcutItem | null>(null);
@@ -218,7 +220,8 @@ export default function App() {
         )}
 
         {/* Cabeçalho */}
-        <header className="bicci-header text-white px-4 pt-4 pb-5 rounded-b-3xl shrink-0">
+        <header className="bicci-header text-white px-4 pt-3 pb-5 rounded-b-3xl shrink-0">
+          <div className="text-center text-base font-black tracking-tight mb-2">Bicci</div>
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2.5">
               {currentAvatar ? (
@@ -226,11 +229,8 @@ export default function App() {
               ) : (
                 <div className="w-9 h-9 rounded-xl bicci-logo flex items-center justify-center font-black text-base">B</div>
               )}
-              <div>
-                <div className="text-base font-extrabold leading-tight">Bicci</div>
-                <div className="text-[10px] uppercase tracking-wider opacity-80">
-                  {role === 'parent' ? activeParent.displayName : activeChild.displayName}
-                </div>
+              <div className="text-xs font-bold leading-tight">
+                {role === 'parent' ? activeParent.displayName : activeChild.displayName}
               </div>
             </div>
 
@@ -241,7 +241,7 @@ export default function App() {
             >
               {state.children.map((c) => (
                 <option key={c.id} value={c.id} className="text-slate-900">
-                  {c.displayName} ({c.age}a)
+                  {c.displayName}
                 </option>
               ))}
             </select>
@@ -269,7 +269,7 @@ export default function App() {
                 </div>
                 <div className="bg-white/10 rounded-xl p-2">
                   <div className="text-[10px] opacity-80">Pontos</div>
-                  <div className="text-xs font-extrabold text-amber-300">⭐ {summary.pointsBalance} pts</div>
+                  <div className="text-xs font-extrabold text-amber-300">🪙 {summary.pointsBalance} pts</div>
                 </div>
               </div>
             </div>
@@ -281,12 +281,19 @@ export default function App() {
           {/* ================= MÓDULO PAIS ================= */}
           {role === 'parent' && tab === 'home' && (
             <>
-              <div className="bg-white border-l-4 border-amber-500 border border-slate-200 rounded-xl p-3 text-xs text-slate-700">
-                <strong>Resumo:</strong>{' '}
-                {pendingRequests.length
-                  ? `${pendingRequests.length} solicitação(ões) aguardando revisão.`
-                  : 'Nenhuma solicitação pendente.'}{' '}
-                Cofrinho: <strong>{formatBRL(summary.savingsBalance)}</strong>.
+              <div className="bg-white border border-slate-200 border-l-4 border-l-amber-500 rounded-xl p-3 grid grid-cols-2 divide-x divide-slate-200 text-xs">
+                <div className="pr-2.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Solicitações</div>
+                  <div className="font-bold text-slate-800 mt-0.5">
+                    {pendingRequests.length
+                      ? `${pendingRequests.length} pendente(s)`
+                      : 'Nenhuma pendente'}
+                  </div>
+                </div>
+                <div className="pl-2.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Cofrinho</div>
+                  <div className="font-extrabold text-emerald-700 mt-0.5">{formatBRL(summary.savingsBalance)}</div>
+                </div>
               </div>
 
               {pendingRequests.length > 0 && (
@@ -593,41 +600,56 @@ export default function App() {
                           )
                         </span>
                       </span>
-                      <div className="flex items-center gap-0.5 shrink-0">
+                      <div className="relative shrink-0">
                         <button
-                          onClick={() => {
-                            setEditingScId(s.id);
-                            setNewScType(s.type);
-                            setNewScTitle(s.title);
-                            setNewScAmount(String(Math.abs(s.amount)));
-                            setNewScPoints(String(s.pointsValue));
-                          }}
-                          className="text-slate-600 hover:text-slate-900 p-1"
-                          title="Editar"
+                          type="button"
+                          onClick={() => setOpenActionMenuId((prev) => (prev === s.id ? null : s.id))}
+                          className="p-1 rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-900"
+                          title="Opções"
                         >
-                          <Pencil className="w-3.5 h-3.5" />
+                          <MoreVertical className="w-4 h-4" />
                         </button>
-                        <button
-                          onClick={() => {
-                            store.cloneShortcut(s.id);
-                            notify(`"${s.title}" clonado!`);
-                          }}
-                          className="text-blue-600 hover:text-blue-800 p-1"
-                          title="Clonar"
-                        >
-                          <Copy className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => {
-                            if (editingScId === s.id) setEditingScId(null);
-                            store.deleteShortcut(s.id);
-                            notify('Ação removida.');
-                          }}
-                          className="text-red-500 hover:text-red-700 p-1"
-                          title="Excluir"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        {openActionMenuId === s.id && (
+                          <div className="absolute right-0 top-7 z-30 w-28 bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-xs font-semibold">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingScId(s.id);
+                                setNewScType(s.type);
+                                setNewScTitle(s.title);
+                                setNewScAmount(String(Math.abs(s.amount)));
+                                setNewScPoints(String(s.pointsValue));
+                                setOpenActionMenuId(null);
+                              }}
+                              className="w-full px-2.5 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700"
+                            >
+                              <Pencil className="w-3.5 h-3.5" /> Editar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                store.cloneShortcut(s.id);
+                                setOpenActionMenuId(null);
+                                notify(`"${s.title}" clonado!`);
+                              }}
+                              className="w-full px-2.5 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-blue-600"
+                            >
+                              <Copy className="w-3.5 h-3.5" /> Clonar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (editingScId === s.id) setEditingScId(null);
+                                store.deleteShortcut(s.id);
+                                setOpenActionMenuId(null);
+                                notify('Ação removida.');
+                              }}
+                              className="w-full px-2.5 py-1.5 text-left hover:bg-red-50 flex items-center gap-2 text-red-600"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" /> Excluir
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -847,7 +869,7 @@ export default function App() {
             <>
               <BicciAvatar
                 child={activeChild}
-                customMessage={`Você tem ${formatBRL(summary.savingsBalance)} no Cofrinho (rende +${activeChild.savingsInterestRate}%) e ⭐ ${summary.pointsBalance} pontos para a Loja de Privilégios!`}
+                customMessage={`Você tem ${formatBRL(summary.savingsBalance)} no Cofrinho (rende +${activeChild.savingsInterestRate}%) e 🪙 ${summary.pointsBalance} pontos para a Loja de Privilégios!`}
               />
 
               {/* Cofrinho e Metas */}
@@ -901,7 +923,7 @@ export default function App() {
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                     Loja de Privilégios (Pontos)
                   </span>
-                  <span className="text-xs font-extrabold text-amber-600">⭐ {summary.pointsBalance} pts</span>
+                  <span className="text-xs font-extrabold text-amber-600">🪙 {summary.pointsBalance} pts</span>
                 </div>
                 <p className="text-[11px] text-slate-500">Troque seus pontos sem gastar o dinheiro da mesada!</p>
                 {privileges.map((p) => (
@@ -910,7 +932,7 @@ export default function App() {
                       <div className="text-xs font-bold text-slate-900 flex items-center gap-1">
                         <Sparkles className="w-3.5 h-3.5 text-amber-600" /> {p.title}
                       </div>
-                      <div className="text-[11px] font-bold text-amber-700">⭐ {p.pointsValue} pontos</div>
+                      <div className="text-[11px] font-bold text-amber-700">🪙 {p.pointsValue} pontos</div>
                     </div>
                     <button
                       disabled={summary.pointsBalance < p.pointsValue}
@@ -969,10 +991,10 @@ export default function App() {
                   )}
                 </div>
               </div>
-              {myAlerts.length === 0 ? (
-                <p className="text-xs text-slate-400 text-center py-4">Nenhum alerta no momento.</p>
+              {unreadAlerts.length === 0 ? (
+                <p className="text-xs text-slate-400 text-center py-4">Nenhum alerta pendente no momento.</p>
               ) : (
-                myAlerts.map((a) => (
+                unreadAlerts.map((a) => (
                   <button
                     key={a.id}
                     onClick={() => {
@@ -981,15 +1003,11 @@ export default function App() {
                         setTab('home');
                       }
                     }}
-                    className={`w-full text-left p-2.5 rounded-xl border text-xs transition ${
-                      a.read
-                        ? 'bg-slate-50 border-slate-200 opacity-75'
-                        : 'bg-amber-50/70 border-amber-300 shadow-sm'
-                    }`}
+                    className="w-full text-left p-2.5 rounded-xl border text-xs transition bg-amber-50/70 border-amber-300 shadow-sm active:scale-[0.99]"
                   >
                     <div className="flex justify-between font-bold text-slate-800 gap-2">
                       <span className="flex items-center gap-1.5">
-                        {!a.read && <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />}
+                        <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
                         {a.title}
                       </span>
                       <span className="text-[10px] text-slate-400 shrink-0">{formatDateTimeBR(a.createdAt)}</span>
